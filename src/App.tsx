@@ -8,6 +8,7 @@ import {
   syncWindowTheme,
   toggleMaximizeWindow,
 } from './api/tauri';
+import { GlassDropdown } from './components/GlassDropdown';
 import {
   BrandMarkIcon,
   CloseIcon,
@@ -150,19 +151,41 @@ export function App() {
   const showOnboarding =
     config !== null && !config.onboardingCompleted && config.models.length === 0;
 
+  const enabledModels = config ? config.models.filter((m) => m.enabled) : [];
+  const activeModelId =
+    enabledModels.find((m) => m.id === selectedModelId)?.id || enabledModels[0]?.id || '';
+  const modelOptions = enabledModels.map((m) => ({
+    id: m.id,
+    label: `${m.name} · ${m.model}`,
+    sublabel: m.baseUrl,
+  }));
+
   return (
     <div className="apple-glass-shell apple-glass-ambient flex h-screen flex-col overflow-hidden border border-black/[0.08] text-[#1D1D1F] dark:border-white/[0.12] dark:text-[#F5F5F7]">
-      {/* Ultra-Clean Unified Titlebar */}
-      <header className="flex h-9 shrink-0 items-center border-b border-black/[0.06] px-3 select-none dark:border-white/[0.08]">
+      {/* RewriteBar-Style Unified Titlebar */}
+      <header className="flex h-10 shrink-0 items-center gap-2 border-b border-black/[0.06] px-3 select-none dark:border-white/[0.08]">
         <div
           data-tauri-drag-region
-          className="flex shrink-0 items-center gap-2 pr-2"
+          className="flex shrink-0 items-center gap-2 pr-1"
         >
           <BrandMarkIcon className="h-[18px] w-[18px] text-[#1D1D1F] dark:text-[#F5F5F7]" />
           <span className="text-[12.5px] font-semibold tracking-tight">
             PromptOptimizerLite
           </span>
         </div>
+
+        {/* Header Model Switcher Pill (hidden when Settings is open) */}
+        {config && !settingsOpen && (
+          <GlassDropdown
+            value={activeModelId}
+            options={modelOptions}
+            placeholder="添加模型…"
+            footerActionLabel="添加更多模型…"
+            onFooterAction={() => openSettingsAt('models')}
+            onChange={setSelectedModelId}
+            className="w-[210px] shrink-0"
+          />
+        )}
 
         <div data-tauri-drag-region className="h-full flex-1" />
 
@@ -186,7 +209,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setSettingsOpen((v) => !v)}
-            title={settingsOpen ? '关闭设置' : '设置（通用 / 模型 / 模板）'}
+            title={settingsOpen ? '关闭设置' : '设置（通用 / 模型 / 模板 / 关于）'}
             className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition ${
               settingsOpen
                 ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
@@ -233,7 +256,6 @@ export function App() {
           </div>
         ) : (
           <>
-            {/* Keep OptimizeWorkspace mounted so switching to Settings preserves draft & active stream */}
             <div className={settingsOpen ? 'hidden' : 'h-full'}>
               <OptimizeWorkspace
                 models={config.models}
@@ -243,7 +265,6 @@ export function App() {
                 submitShortcut={config.submitShortcut}
                 autoCopy={config.autoCopy}
                 defaultRenderMode={config.defaultRenderMode}
-                onSelectModel={setSelectedModelId}
                 onSelectTemplate={setSelectedTemplateId}
                 onOpenModelSettings={() => openSettingsAt('models')}
                 onOpenTemplateSettings={() => openSettingsAt('templates')}

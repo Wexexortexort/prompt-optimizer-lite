@@ -1,6 +1,7 @@
 mod config;
 mod llm;
 mod templates;
+mod updater;
 
 use tauri::{AppHandle, Manager, State, Theme};
 
@@ -12,6 +13,7 @@ use crate::llm::{
     fetch_models, run_optimize_stream, test_connection, OptimizeRequest, StreamRegistry,
     TestConnectionResult,
 };
+use crate::updater::{check_github_updates, open_repo_url, UpdateCheckResult};
 
 #[tauri::command]
 fn set_window_theme(window: tauri::WebviewWindow, theme: String) -> Result<(), String> {
@@ -33,6 +35,21 @@ fn set_window_always_on_top(
     window
         .set_always_on_top(always_on_top)
         .map_err(|e| format!("设置窗口置顶失败: {e}"))
+}
+
+#[tauri::command]
+fn get_app_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    open_repo_url(&url)
+}
+
+#[tauri::command]
+async fn check_for_updates() -> Result<UpdateCheckResult, String> {
+    check_github_updates().await
 }
 
 #[tauri::command]
@@ -109,6 +126,9 @@ pub fn run() {
             get_config_path,
             set_window_theme,
             set_window_always_on_top,
+            get_app_version,
+            open_external_url,
+            check_for_updates,
             optimize_prompt_stream,
             cancel_stream,
             test_model_connection,

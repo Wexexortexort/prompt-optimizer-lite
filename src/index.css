@@ -4,16 +4,19 @@
 
 :root {
   --editor-font-size: 15px;
-  --glass-shell: rgba(244, 246, 250, 0.52);
-  --glass-pane: rgba(255, 255, 255, 0.42);
-  --glass-pane-alt: rgba(255, 255, 255, 0.56);
-  --glass-control: rgba(255, 255, 255, 0.62);
-  --glass-popover: rgba(252, 252, 254, 0.86);
+  --glass-shell: rgba(240, 243, 249, 0.56);
+  --glass-card: rgba(255, 255, 255, 0.54);
+  --glass-card-alt: rgba(255, 255, 255, 0.64);
+  --glass-control: rgba(255, 255, 255, 0.66);
+  --glass-popover: rgba(252, 253, 255, 0.90);
   --glass-border: rgba(15, 23, 42, 0.085);
-  --glass-specular: rgba(255, 255, 255, 0.82);
-  --glass-orb-a: rgba(112, 168, 255, 0.24);
-  --glass-orb-b: rgba(186, 214, 255, 0.26);
-  --glass-orb-c: rgba(136, 224, 238, 0.18);
+  --glass-specular: rgba(255, 255, 255, 0.88);
+  --glass-rim-start: rgba(255, 255, 255, 0.92);
+  --glass-rim-end: rgba(15, 23, 42, 0.08);
+  --glass-shadow: 0 4px 20px rgba(15, 23, 42, 0.055), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --glass-orb-a: rgba(102, 162, 255, 0.25);
+  --glass-orb-b: rgba(182, 210, 255, 0.28);
+  --glass-orb-c: rgba(128, 222, 236, 0.18);
   --ink-primary: #1D1D1F;
   --ink-secondary: #5E5E63;
   --ink-muted: #86868B;
@@ -21,16 +24,19 @@
 }
 
 .dark {
-  --glass-shell: rgba(22, 24, 29, 0.56);
-  --glass-pane: rgba(34, 36, 42, 0.44);
-  --glass-pane-alt: rgba(44, 46, 54, 0.46);
-  --glass-control: rgba(255, 255, 255, 0.085);
-  --glass-popover: rgba(34, 36, 42, 0.88);
-  --glass-border: rgba(255, 255, 255, 0.125);
-  --glass-specular: rgba(255, 255, 255, 0.13);
-  --glass-orb-a: rgba(56, 132, 255, 0.22);
-  --glass-orb-b: rgba(104, 152, 255, 0.14);
-  --glass-orb-c: rgba(52, 200, 220, 0.14);
+  --glass-shell: rgba(20, 22, 27, 0.60);
+  --glass-card: rgba(34, 36, 44, 0.52);
+  --glass-card-alt: rgba(40, 42, 52, 0.56);
+  --glass-control: rgba(255, 255, 255, 0.08);
+  --glass-popover: rgba(32, 34, 42, 0.92);
+  --glass-border: rgba(255, 255, 255, 0.115);
+  --glass-specular: rgba(255, 255, 255, 0.14);
+  --glass-rim-start: rgba(255, 255, 255, 0.24);
+  --glass-rim-end: rgba(255, 255, 255, 0.04);
+  --glass-shadow: 0 8px 26px rgba(0, 0, 0, 0.30), 0 1px 2px rgba(0, 0, 0, 0.22);
+  --glass-orb-a: rgba(56, 132, 255, 0.20);
+  --glass-orb-b: rgba(114, 156, 255, 0.13);
+  --glass-orb-c: rgba(48, 198, 218, 0.12);
   --ink-primary: #F5F5F7;
   --ink-secondary: #A1A1A6;
   --ink-muted: #8E8E93;
@@ -38,30 +44,30 @@
 }
 
 [data-glass="clear"] {
-  --glass-shell: rgba(244, 246, 250, 0.34);
-  --glass-pane: rgba(255, 255, 255, 0.28);
-  --glass-pane-alt: rgba(255, 255, 255, 0.38);
-  --glass-control: rgba(255, 255, 255, 0.48);
+  --glass-shell: rgba(240, 243, 249, 0.36);
+  --glass-card: rgba(255, 255, 255, 0.36);
+  --glass-card-alt: rgba(255, 255, 255, 0.44);
+  --glass-control: rgba(255, 255, 255, 0.50);
 }
 
 .dark[data-glass="clear"] {
-  --glass-shell: rgba(18, 20, 26, 0.38);
-  --glass-pane: rgba(32, 34, 40, 0.30);
-  --glass-pane-alt: rgba(42, 44, 52, 0.34);
-  --glass-control: rgba(255, 255, 255, 0.065);
+  --glass-shell: rgba(18, 20, 26, 0.40);
+  --glass-card: rgba(32, 34, 42, 0.34);
+  --glass-card-alt: rgba(38, 40, 50, 0.38);
+  --glass-control: rgba(255, 255, 255, 0.06);
 }
 
 [data-glass="soft"] {
-  --glass-shell: rgba(244, 246, 250, 0.72);
-  --glass-pane: rgba(255, 255, 255, 0.62);
-  --glass-pane-alt: rgba(255, 255, 255, 0.72);
-  --glass-control: rgba(255, 255, 255, 0.78);
+  --glass-shell: rgba(240, 243, 249, 0.76);
+  --glass-card: rgba(255, 255, 255, 0.72);
+  --glass-card-alt: rgba(255, 255, 255, 0.80);
+  --glass-control: rgba(255, 255, 255, 0.82);
 }
 
 .dark[data-glass="soft"] {
-  --glass-shell: rgba(26, 27, 32, 0.76);
-  --glass-pane: rgba(38, 40, 46, 0.64);
-  --glass-pane-alt: rgba(46, 48, 56, 0.68);
+  --glass-shell: rgba(24, 25, 30, 0.78);
+  --glass-card: rgba(38, 40, 48, 0.68);
+  --glass-card-alt: rgba(44, 46, 54, 0.74);
   --glass-control: rgba(255, 255, 255, 0.11);
 }
 
@@ -78,29 +84,58 @@ body,
 .apple-glass-shell {
   position: relative;
   background: var(--glass-shell);
-  backdrop-filter: saturate(190%) blur(28px);
-  -webkit-backdrop-filter: saturate(190%) blur(28px);
+  backdrop-filter: saturate(195%) blur(30px);
+  -webkit-backdrop-filter: saturate(195%) blur(30px);
   box-shadow:
     inset 0 1px 0 var(--glass-specular),
     inset 0 0 0 0.5px var(--glass-border);
 }
 
-/* Layered optical ambient refraction visible even when OS DWM transparency is disabled */
 .apple-glass-ambient {
   background:
-    radial-gradient(62% 85% at 14% 12%, var(--glass-orb-a), transparent 70%),
-    radial-gradient(54% 80% at 88% 18%, var(--glass-orb-b), transparent 72%),
-    radial-gradient(50% 70% at 52% 96%, var(--glass-orb-c), transparent 70%);
+    radial-gradient(65% 88% at 12% 8%, var(--glass-orb-a), transparent 68%),
+    radial-gradient(56% 80% at 88% 16%, var(--glass-orb-b), transparent 72%),
+    radial-gradient(52% 72% at 50% 98%, var(--glass-orb-c), transparent 70%);
+}
+
+/* RewriteBar-inspired floating frosted glass island with diagonal specular rim */
+.liquid-glass-card {
+  position: relative;
+  background: var(--glass-card);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    var(--glass-shadow);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+}
+
+.liquid-glass-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 0.75px;
+  background: linear-gradient(135deg, var(--glass-rim-start), var(--glass-rim-end) 58%, var(--glass-rim-start));
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.liquid-glass-card-alt {
+  background: var(--glass-card-alt);
 }
 
 .apple-glass-pane {
-  background: var(--glass-pane);
+  background: var(--glass-card);
   backdrop-filter: blur(18px) saturate(165%);
   -webkit-backdrop-filter: blur(18px) saturate(165%);
 }
 
 .apple-glass-pane-alt {
-  background: var(--glass-pane-alt);
+  background: var(--glass-card-alt);
   backdrop-filter: blur(22px) saturate(175%);
   -webkit-backdrop-filter: blur(22px) saturate(175%);
 }
@@ -120,9 +155,9 @@ body,
   border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1px 0 var(--glass-specular),
-    0 12px 32px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
+    0 14px 36px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(30px) saturate(195%);
+  -webkit-backdrop-filter: blur(30px) saturate(195%);
 }
 
 .apple-glass-input {
@@ -148,7 +183,7 @@ body,
 /* Ultra-thin translucent Apple-style scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(128, 128, 136, 0.28) transparent;
+  scrollbar-color: rgba(128, 128, 136, 0.26) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -161,10 +196,10 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(128, 128, 136, 0.28);
+  background: rgba(128, 128, 136, 0.26);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(128, 128, 136, 0.46);
+  background: rgba(128, 128, 136, 0.45);
 }

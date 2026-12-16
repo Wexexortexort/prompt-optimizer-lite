@@ -1,45 +1,43 @@
-# Prompt Optimizer Lite
+# PromptOptimizerLite
 
-一个从零构建的极致轻量级 Windows 桌面端提示词优化工具，基于 **Tauri v2 (Rust + WebView2)** + **React 19 + TypeScript + Tailwind CSS v4**。
+**简体中文** | [English](README.en.md)
 
-## 核心能力
+一个从零构建的轻量级 Windows 桌面提示词优化伴侣，基于 **Tauri v2 (Rust + WebView2)** + **React 19 + TypeScript + Tailwind CSS v4**。
 
-- **统一提示词优化工作台**：紧凑左右双栏，流式输出、实时中断、Markdown/原文切换、一键复制、轻量迭代微调与版本回退。
-- **内置 + 自定义模板管理**：内置 5 套原创结构化优化模板，支持新增、编辑、复制、删除与默认模板设置。
-- **全协议模型管理（无重型 SDK）**：Rust 原生 `reqwest` + SSE 流式客户端，自动继承 Windows 系统代理、无浏览器 CORS 限制，支持 OpenAI 兼容 / Anthropic Claude / Google Gemini 三大协议、一键测试连接、拉取 `/models` 列表与推理参数配置。
-- **极简本地持久化**：单一原子化 JSON 配置文件保存于 `%APPDATA%\prompt-optimizer-lite\config.json`。
+## 核心特性
 
-## 开发与构建命令
+- **极简浮岛毛玻璃界面**：参考桌面效率工具设计，无冗余边框与嵌套标签栏；支持 Windows 11 原生 Acrylic 材质、`通透 / 标准 / 柔和` 三档质感、浅色/深色/跟随系统主题以及窗口置顶。
+- **高效提示词优化工作台**：顶部模板胶囊一键切换风格、流式输出与随时中断、Markdown/原文视图切换、一键复制与底部轻量连续微调（支持版本回退）。
+- **多协议模型管理（无重型 SDK）**：Rust 原生 `reqwest` + SSE 流式客户端，自动继承 Windows 系统代理、无浏览器 CORS 限制，支持 OpenAI 兼容、Anthropic Claude、Google Gemini 三大协议，支持一键测试连接、拉取远端 `/models` 列表与高级推理参数配置。
+- **内置 + 自定义模板**：内置 5 套结构化优化模板（通用结构化优化、精简提纯、编程与工程任务、写作与深度分析、System Prompt 规范化），支持复制、自定义增删改与默认模板设定。
+- **贴心设置中心**：首次启动快速引导接入（可跳过）、4 档正文字号选择（13px–19px）、发送快捷键切换（`Ctrl + Enter` / `Enter`）、生成完成自动复制、版本检查更新与 GitHub 仓库直达。
+- **单实例 & 原子化本地配置**：防重复多开，配置保存于 `%APPDATA%\com.wexexortexort.prompt-optimizer-lite\config.json`。
+
+## 本地开发与构建
 
 ```bash
 # 安装前端依赖
 npm install
 
-# 前端开发预览（浏览器）
+# 浏览器预览开发
 npm run dev
 
-# 构建前端并校检 TypeScript
+# 前端类型检查与构建
 npm run build
 
 # 运行 Rust 后端单元测试
 cd src-tauri && cargo test
 
+# 运行流式 Markdown 安全测试
+node scripts/test-markdown.mjs
+
 # 启动 Tauri 桌面开发窗口
 npm run tauri dev
 
-# 构建 Windows NSIS 轻量安装包
+# 构建 Windows NSIS 安装包
 npm run tauri build
 ```
 
-## Windows 实测对比基线
+## 开源协议
 
-| 指标 | PromptOptimizer 2.19.0 (Electron 44) | Prompt Optimizer Lite (Tauri v2) | 变化幅度 |
-| --- | ---: | ---: | ---: |
-| 安装目录 / 单可执行文件 | 453.57 MB | **3.99 MB** (单文件) | **-99.1%** |
-| NSIS 安装包体积 | 128.00 MB | **1.57 MB** | **-98.8%** |
-| 空载私有内存 (Private) | 416.20 MB | **200.20 MB** | **-51.9%** |
-| 空载工作集内存 (Working Set) | 614.10 MB | **405.55 MB** | **-34.0%** |
-| 配置与缓存目录 | 136.74 MB | **85.19 MB** (含 WebView2 缓存，配置文件 < 10 KB) | **-37.7%** |
-| 进程数 (含浏览器/WebView2 子进程) | 4 | 7 (`prompt-optimizer-lite.exe` 仅 10.12 MB 私有内存 + 6 个 WebView2 共享子进程) | 单实例锁生效 |
-
-可使用 `powershell -ExecutionPolicy Bypass -File scripts/benchmark-win.ps1` 自动采集并生成对比报告。
+本项目基于 [MIT License](LICENSE) 开源。

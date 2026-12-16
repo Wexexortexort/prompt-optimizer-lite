@@ -11,6 +11,7 @@ import type {
   StreamEventPayload,
   TestConnectionResult,
   ThemeMode,
+  UpdateCheckResult,
 } from '../types';
 
 const BROWSER_STORAGE_KEY = 'prompt-optimizer-lite:browser-preview-config';
@@ -140,6 +141,35 @@ export async function toggleMaximizeWindow(): Promise<void> {
 export async function closeWindow(): Promise<void> {
   if (!isTauriRuntime()) return;
   await getCurrentWindow().close();
+}
+
+export async function getAppVersion(): Promise<string> {
+  if (!isTauriRuntime()) {
+    return '0.1.0';
+  }
+  return invoke<string>('get_app_version');
+}
+
+export async function checkForUpdates(): Promise<UpdateCheckResult> {
+  if (!isTauriRuntime()) {
+    return {
+      currentVersion: '0.1.0',
+      latestVersion: null,
+      hasUpdate: false,
+      releaseUrl: 'https://github.com/Wexexortexort/prompt-optimizer-lite/releases',
+      releaseNotes: null,
+      message: '浏览器预览模式请在桌面端检查更新',
+    };
+  }
+  return invoke<UpdateCheckResult>('check_for_updates');
+}
+
+export async function openExternalUrl(url: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  return invoke<void>('open_external_url', { url });
 }
 
 export async function startOptimizeStream(request: OptimizeRequest): Promise<void> {

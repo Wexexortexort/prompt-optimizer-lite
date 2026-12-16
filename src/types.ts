@@ -80,3 +80,12 @@ export interface TestConnectionResult {
   latencyMs: number;
   message: string;
 }
+
+export interface UpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string | null;
+  hasUpdate: boolean;
+  releaseUrl: string;
+  releaseNotes: string | null;
+  message: string;
+}
