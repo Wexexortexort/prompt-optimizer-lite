@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --editor-font-size: 15px;
+  --glass-shell: rgba(244, 246, 250, 0.52);
+  --glass-pane: rgba(255, 255, 255, 0.42);
+  --glass-pane-alt: rgba(255, 255, 255, 0.56);
+  --glass-control: rgba(255, 255, 255, 0.62);
+  --glass-popover: rgba(252, 252, 254, 0.86);
+  --glass-border: rgba(15, 23, 42, 0.085);
+  --glass-specular: rgba(255, 255, 255, 0.82);
+  --glass-orb-a: rgba(112, 168, 255, 0.24);
+  --glass-orb-b: rgba(186, 214, 255, 0.26);
+  --glass-orb-c: rgba(136, 224, 238, 0.18);
+  --ink-primary: #1D1D1F;
+  --ink-secondary: #5E5E63;
+  --ink-muted: #86868B;
+  --accent: #0071E3;
+}
+
+.dark {
+  --glass-shell: rgba(22, 24, 29, 0.56);
+  --glass-pane: rgba(34, 36, 42, 0.44);
+  --glass-pane-alt: rgba(44, 46, 54, 0.46);
+  --glass-control: rgba(255, 255, 255, 0.085);
+  --glass-popover: rgba(34, 36, 42, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.125);
+  --glass-specular: rgba(255, 255, 255, 0.13);
+  --glass-orb-a: rgba(56, 132, 255, 0.22);
+  --glass-orb-b: rgba(104, 152, 255, 0.14);
+  --glass-orb-c: rgba(52, 200, 220, 0.14);
+  --ink-primary: #F5F5F7;
+  --ink-secondary: #A1A1A6;
+  --ink-muted: #8E8E93;
+  --accent: #0A84FF;
+}
+
+[data-glass="clear"] {
+  --glass-shell: rgba(244, 246, 250, 0.34);
+  --glass-pane: rgba(255, 255, 255, 0.28);
+  --glass-pane-alt: rgba(255, 255, 255, 0.38);
+  --glass-control: rgba(255, 255, 255, 0.48);
+}
+
+.dark[data-glass="clear"] {
+  --glass-shell: rgba(18, 20, 26, 0.38);
+  --glass-pane: rgba(32, 34, 40, 0.30);
+  --glass-pane-alt: rgba(42, 44, 52, 0.34);
+  --glass-control: rgba(255, 255, 255, 0.065);
+}
+
+[data-glass="soft"] {
+  --glass-shell: rgba(244, 246, 250, 0.72);
+  --glass-pane: rgba(255, 255, 255, 0.62);
+  --glass-pane-alt: rgba(255, 255, 255, 0.72);
+  --glass-control: rgba(255, 255, 255, 0.78);
+}
+
+.dark[data-glass="soft"] {
+  --glass-shell: rgba(26, 27, 32, 0.76);
+  --glass-pane: rgba(38, 40, 46, 0.64);
+  --glass-pane-alt: rgba(46, 48, 56, 0.68);
+  --glass-control: rgba(255, 255, 255, 0.11);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Microsoft YaHei UI", system-ui, sans-serif;
+}
+
+.apple-glass-shell {
+  position: relative;
+  background: var(--glass-shell);
+  backdrop-filter: saturate(190%) blur(28px);
+  -webkit-backdrop-filter: saturate(190%) blur(28px);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 0 0 0.5px var(--glass-border);
+}
+
+/* Layered optical ambient refraction visible even when OS DWM transparency is disabled */
+.apple-glass-ambient {
+  background:
+    radial-gradient(62% 85% at 14% 12%, var(--glass-orb-a), transparent 70%),
+    radial-gradient(54% 80% at 88% 18%, var(--glass-orb-b), transparent 72%),
+    radial-gradient(50% 70% at 52% 96%, var(--glass-orb-c), transparent 70%);
+}
+
+.apple-glass-pane {
+  background: var(--glass-pane);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+}
+
+.apple-glass-pane-alt {
+  background: var(--glass-pane-alt);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+}
+
+.apple-glass-surface {
+  background: var(--glass-control);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    0 2px 10px rgba(0, 0, 0, 0.04);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+.apple-glass-popover {
+  background: var(--glass-popover);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    0 12px 32px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+}
+
+.apple-glass-input {
+  background: var(--glass-control);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-specular);
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.apple-glass-input:focus {
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    0 0 0 2.5px rgba(0, 113, 227, 0.16);
+}
+
+.dark .apple-glass-input:focus {
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    0 0 0 2.5px rgba(10, 132, 255, 0.22);
+}
+
+/* Ultra-thin translucent Apple-style scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 136, 0.28) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 136, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 136, 0.46);
+}

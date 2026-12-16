@@ -1,0 +1,184 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import type {
+  ApiProtocol,
+  AppConfig,
+  AppStatePayload,
+  ModelConfig,
+  OptimizeRequest,
+  PromptTemplate,
+  StreamEventPayload,
+  TestConnectionResult,
+  ThemeMode,
+} from '../types';
+
+const BROWSER_STORAGE_KEY = 'prompt-optimizer-lite:browser-preview-config';
+
+const FALLBACK_BUILTIN_TEMPLATES: PromptTemplate[] = [
+  {
+    id: 'builtin-general',
+    name: '通用结构化优化',
+    description: '补全角色定位、任务目标、边界约束与期望输出格式，适用于大多数日常与专业场景。',
+    systemPrompt:
+      '你是一位资深的提示词工程专家。你的唯一任务是将用户提供的原始提示词重构为结构清晰、指令明确、可直接投入使用的优质提示词。直接输出优化后的完整提示词正文，不要输出开场白或解释。',
+    userWrapper: '请优化以下提示词：\n\n{{prompt}}',
+    builtin: true,
+  },
+  {
+    id: 'builtin-concise',
+    name: '精简提纯',
+    description: '剔除冗余修饰与重复表达，用高信息密度指令保留全部核心约束。',
+    systemPrompt:
+      '你是一位擅长极简表达的提示词编辑。请压缩并提纯用户提供的提示词，保留全部核心约束，直接输出精简后的正文。',
+    userWrapper: '请精简提纯以下提示词：\n\n{{prompt}}',
+    builtin: true,
+  },
+];
+
+export function isTauriRuntime(): boolean {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
+function defaultBrowserConfig(): AppConfig {
+  return {
+    version: 1,
+    theme: 'system',
+    fontSize: 'md',
+    glassStyle: 'standard',
+    alwaysOnTop: false,
+    autoCopy: false,
+    submitShortcut: 'ctrl_enter',
+    defaultRenderMode: 'markdown',
+    onboardingCompleted: false,
+    defaultModelId: null,
+    defaultTemplateId: 'builtin-general',
+    models: [],
+    customTemplates: [],
+  };
+}
+
+function normalizeConfig(raw: Partial<AppConfig>): AppConfig {
+  return {
+    ...defaultBrowserConfig(),
+    ...raw,
+  };
+}
+
+function readBrowserPayload(): AppStatePayload {
+  let config = defaultBrowserConfig();
+  try {
+    const raw = localStorage.getItem(BROWSER_STORAGE_KEY);
+    if (raw) {
+      config = normalizeConfig(JSON.parse(raw) as Partial<AppConfig>);
+    }
+  } catch {
+    // ignore corrupted preview storage
+  }
+  const templates = [
+    ...FALLBACK_BUILTIN_TEMPLATES,
+    ...(config.customTemplates || []).map((t) => ({ ...t, builtin: false })),
+  ];
+  return {
+    config,
+    templates,
+    configPath: 'browser-preview://localStorage',
+  };
+}
+
+export async function loadAppState(): Promise<AppStatePayload> {
+  if (!isTauriRuntime()) {
+    return readBrowserPayload();
+  }
+  const res = await invoke<AppStatePayload>('load_app_state');
+  return {
+    ...res,
+    config: normalizeConfig(res.config),
+  };
+}
+
+export async function saveAppConfig(config: AppConfig): Promise<AppStatePayload> {
+  if (!isTauriRuntime()) {
+    localStorage.setItem(BROWSER_STORAGE_KEY, JSON.stringify(config));
+    return readBrowserPayload();
+  }
+  const res = await invoke<AppStatePayload>('save_config', { config });
+  return {
+    ...res,
+    config: normalizeConfig(res.config),
+  };
+}
+
+export async function syncWindowTheme(theme: ThemeMode): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke<void>('set_window_theme', { theme });
+  } catch {
+    // ignore if window theme API unavailable
+  }
+}
+
+export async function syncWindowAlwaysOnTop(alwaysOnTop: boolean): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke<void>('set_window_always_on_top', { alwaysOnTop });
+  } catch {
+    // ignore if unavailable
+  }
+}
+
+export async function minimizeWindow(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await getCurrentWindow().minimize();
+}
+
+export async function toggleMaximizeWindow(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await getCurrentWindow().toggleMaximize();
+}
+
+export async function closeWindow(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await getCurrentWindow().close();
+}
+
+export async function startOptimizeStream(request: OptimizeRequest): Promise<void> {
+  if (!isTauriRuntime()) {
+    throw new Error('当前处于浏览器预览模式，请通过 Tauri 桌面端发起无跨域模型请求。');
+  }
+  return invoke<void>('optimize_prompt_stream', { request });
+}
+
+export async function cancelOptimizeStream(requestId: string): Promise<boolean> {
+  if (!isTauriRuntime()) {
+    return false;
+  }
+  return invoke<boolean>('cancel_stream', { requestId });
+}
+
+export async function testModelConnection(model: ModelConfig): Promise<TestConnectionResult> {
+  if (!isTauriRuntime()) {
+    return { ok: false, latencyMs: 0, message: '浏览器预览模式不支持 Rust 原生连接测试。' };
+  }
+  return invoke<TestConnectionResult>('test_model_connection', { model });
+}
+
+export async function fetchRemoteModelList(
+  protocol: ApiProtocol,
+  baseUrl: string,
+  apiKey: string,
+): Promise<string[]> {
+  if (!isTauriRuntime()) {
+    throw new Error('浏览器预览模式不支持远程模型列表拉取。');
+  }
+  return invoke<string[]>('fetch_model_list', { protocol, baseUrl, apiKey });
+}
+
+export async function listenStreamEvents(
+  handler: (payload: StreamEventPayload) => void,
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) {
+    return () => {};
+  }
+  return listen<StreamEventPayload>('llm-stream', (event) => handler(event.payload));
+}
