@@ -5,6 +5,8 @@ import type {
   ApiProtocol,
   AppConfig,
   AppStatePayload,
+  CloseBehavior,
+  HistoryEntry,
   ModelConfig,
   OptimizeRequest,
   PromptTemplate,
@@ -15,8 +17,18 @@ import type {
 } from '../types';
 
 const BROWSER_STORAGE_KEY = 'prompt-optimizer-lite:browser-preview-config';
+const BROWSER_HISTORY_KEY = 'prompt-optimizer-lite:browser-preview-history';
 
 const FALLBACK_BUILTIN_TEMPLATES: PromptTemplate[] = [
+  {
+    id: 'builtin-intent-polish',
+    name: '意图梳理与专业润色',
+    description: '理解真实意图，理顺表达逻辑，适度补全细节，并将口语化表达转化为准确的专业术语。',
+    systemPrompt:
+      '你是一位擅长语义提炼与逻辑重构的提示词编辑。你的任务是根据用户提供的口语化或零散表达，推演其真实意图，并将其改写为逻辑清晰、细节完整、措辞专业的高质量提示词。直接输出改写后的最终提示词正文。',
+    userWrapper: '请理解意图并按逻辑梳理、润色以下提示词：\n\n{{prompt}}',
+    builtin: true,
+  },
   {
     id: 'builtin-general',
     name: '通用结构化优化',
@@ -51,9 +63,12 @@ function defaultBrowserConfig(): AppConfig {
     autoCopy: false,
     submitShortcut: 'ctrl_enter',
     defaultRenderMode: 'markdown',
+    recordHistory: true,
+    autoStart: false,
+    closeBehavior: 'exit',
     onboardingCompleted: false,
     defaultModelId: null,
-    defaultTemplateId: 'builtin-general',
+    defaultTemplateId: 'builtin-intent-polish',
     models: [],
     customTemplates: [],
   };
@@ -126,6 +141,60 @@ export async function syncWindowAlwaysOnTop(alwaysOnTop: boolean): Promise<void>
   } catch {
     // ignore if unavailable
   }
+}
+
+export async function setAutoStartEnabled(enabled: boolean): Promise<boolean> {
+  if (!isTauriRuntime()) {
+    return enabled;
+  }
+  return invoke<boolean>('set_auto_start', { enabled });
+}
+
+export async function setCloseBehaviorMode(behavior: CloseBehavior): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('set_close_behavior', { behavior });
+}
+
+function readBrowserHistory(): HistoryEntry[] {
+  try {
+    const raw = localStorage.getItem(BROWSER_HISTORY_KEY);
+    return raw ? (JSON.parse(raw) as HistoryEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function loadHistory(): Promise<HistoryEntry[]> {
+  if (!isTauriRuntime()) {
+    return readBrowserHistory();
+  }
+  return invoke<HistoryEntry[]>('load_history');
+}
+
+export async function addHistoryEntry(entry: HistoryEntry): Promise<HistoryEntry[]> {
+  if (!isTauriRuntime()) {
+    const next = [entry, ...readBrowserHistory().filter((e) => e.id !== entry.id)].slice(0, 100);
+    localStorage.setItem(BROWSER_HISTORY_KEY, JSON.stringify(next));
+    return next;
+  }
+  return invoke<HistoryEntry[]>('add_history_entry', { entry });
+}
+
+export async function deleteHistoryEntry(id: string): Promise<HistoryEntry[]> {
+  if (!isTauriRuntime()) {
+    const next = readBrowserHistory().filter((e) => e.id !== id);
+    localStorage.setItem(BROWSER_HISTORY_KEY, JSON.stringify(next));
+    return next;
+  }
+  return invoke<HistoryEntry[]>('delete_history_entry', { id });
+}
+
+export async function clearHistoryEntries(): Promise<void> {
+  if (!isTauriRuntime()) {
+    localStorage.removeItem(BROWSER_HISTORY_KEY);
+    return;
+  }
+  return invoke<void>('clear_history');
 }
 
 export async function minimizeWindow(): Promise<void> {

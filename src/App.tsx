@@ -1,17 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  addHistoryEntry,
+  clearHistoryEntries,
   closeWindow,
+  deleteHistoryEntry,
   loadAppState,
+  loadHistory,
   minimizeWindow,
   saveAppConfig,
+  setAutoStartEnabled,
+  setCloseBehaviorMode,
   syncWindowAlwaysOnTop,
   syncWindowTheme,
   toggleMaximizeWindow,
 } from './api/tauri';
 import { GlassDropdown } from './components/GlassDropdown';
+import { HistoryView } from './components/HistoryView';
 import {
   BrandMarkIcon,
   CloseIcon,
+  HistoryIcon,
   MinusIcon,
   PinIcon,
   SettingsIcon,
@@ -20,7 +28,9 @@ import {
 import { OnboardingOverlay } from './components/OnboardingOverlay';
 import { OptimizeWorkspace } from './components/OptimizeWorkspace';
 import { SettingsView, type SettingsSection } from './components/SettingsView';
-import type { AppConfig, FontSizeMode, ModelConfig, PromptTemplate } from './types';
+import type { AppConfig, FontSizeMode, HistoryEntry, ModelConfig, PromptTemplate } from './types';
+
+type ActivePanel = 'optimize' | 'history' | 'settings';
 
 const FONT_SIZE_PX: Record<FontSizeMode, string> = {
   sm: '13px',
@@ -30,14 +40,19 @@ const FONT_SIZE_PX: Record<FontSizeMode, string> = {
 };
 
 export function App() {
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [panel, setPanel] = useState<ActivePanel>('optimize');
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('general');
 
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [templates, setTemplates] = useState<PromptTemplate[]>([]);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [loadHistoryRequest, setLoadHistoryRequest] = useState<{
+    nonce: number;
+    entry: HistoryEntry;
+  } | null>(null);
   const [configPath, setConfigPath] = useState('');
   const [selectedModelId, setSelectedModelId] = useState('');
-  const [selectedTemplateId, setSelectedTemplateId] = useState('builtin-general');
+  const [selectedTemplateId, setSelectedTemplateId] = useState('builtin-intent-polish');
   const [toast, setToast] = useState<{ text: string; isError: boolean } | null>(null);
 
   const notify = useCallback((text: string, isError = false) => {
@@ -58,7 +73,9 @@ export function App() {
           payload.config.models.find((m) => m.enabled)?.id ||
           '';
         const defaultT =
-          payload.config.defaultTemplateId || payload.templates[0]?.id || 'builtin-general';
+          payload.config.defaultTemplateId ||
+          payload.templates[0]?.id ||
+          'builtin-intent-polish';
         setSelectedModelId(defaultM);
         setSelectedTemplateId(defaultT);
         void syncWindowTheme(payload.config.theme || 'system');
@@ -67,6 +84,10 @@ export function App() {
       .catch((err) => {
         notify(err instanceof Error ? err.message : String(err), true);
       });
+
+    void loadHistory()
+      .then(setHistory)
+      .catch(() => {});
   }, [notify]);
 
   const theme = config?.theme || 'system';
@@ -109,12 +130,35 @@ export function App() {
 
   const handleUpdateGeneralConfig = async (partial: Partial<AppConfig>) => {
     if (!config) return;
-    const next = { ...config, ...partial };
+    let next = { ...config, ...partial };
     if (partial.theme !== undefined) {
       void syncWindowTheme(partial.theme);
     }
     if (partial.alwaysOnTop !== undefined) {
       void syncWindowAlwaysOnTop(partial.alwaysOnTop);
+    }
+    if (partial.autoStart !== undefined) {
+      try {
+        const applied = await setAutoStartEnabled(partial.autoStart);
+        next = { ...next, autoStart: applied };
+        notify(applied ? '已开启开机自动启动' : '已关闭开机自动启动');
+      } catch (err) {
+        notify(err instanceof Error ? err.message : String(err), true);
+        return;
+      }
+    }
+    if (partial.closeBehavior !== undefined) {
+      try {
+        await setCloseBehaviorMode(partial.closeBehavior);
+        notify(
+          partial.closeBehavior === 'tray'
+            ? '关闭窗口将最小化至系统托盘'
+            : '关闭窗口将直接退出程序',
+        );
+      } catch (err) {
+        notify(err instanceof Error ? err.message : String(err), true);
+        return;
+      }
     }
     await persistConfig(next);
   };
@@ -143,9 +187,45 @@ export function App() {
     }
   };
 
+  const handleRecordHistory = useCallback(
+    (entry: HistoryEntry) => {
+      void addHistoryEntry(entry)
+        .then(setHistory)
+        .catch((err) => {
+          notify(err instanceof Error ? err.message : String(err), true);
+        });
+    },
+    [notify],
+  );
+
+  const handleDeleteHistory = async (id: string) => {
+    try {
+      const next = await deleteHistoryEntry(id);
+      setHistory(next);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : String(err), true);
+    }
+  };
+
+  const handleClearHistory = async () => {
+    try {
+      await clearHistoryEntries();
+      setHistory([]);
+      notify('已清空优化历史');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : String(err), true);
+    }
+  };
+
+  const handleLoadHistoryEntry = (entry: HistoryEntry) => {
+    setLoadHistoryRequest({ nonce: Date.now(), entry });
+    setPanel('optimize');
+    notify('已载入历史记录');
+  };
+
   const openSettingsAt = (section: SettingsSection) => {
     setSettingsSection(section);
-    setSettingsOpen(true);
+    setPanel('settings');
   };
 
   const showOnboarding =
@@ -174,8 +254,8 @@ export function App() {
           </span>
         </div>
 
-        {/* Header Model Switcher Pill (hidden when Settings is open) */}
-        {config && !settingsOpen && (
+        {/* Header Model Switcher Pill (only shown on main Optimize view) */}
+        {config && panel === 'optimize' && (
           <GlassDropdown
             value={activeModelId}
             options={modelOptions}
@@ -189,7 +269,7 @@ export function App() {
 
         <div data-tauri-drag-region className="h-full flex-1" />
 
-        {/* Right Utility Icons: Pin + Settings Gear + Window Controls */}
+        {/* Right Utility Icons: Pin + History + Settings Gear + Window Controls */}
         <div className="flex shrink-0 items-center gap-1">
           {config && (
             <button
@@ -208,10 +288,23 @@ export function App() {
 
           <button
             type="button"
-            onClick={() => setSettingsOpen((v) => !v)}
-            title={settingsOpen ? '关闭设置' : '设置（通用 / 模型 / 模板 / 关于）'}
+            onClick={() => setPanel((p) => (p === 'history' ? 'optimize' : 'history'))}
+            title={panel === 'history' ? '返回优化' : '优化历史'}
             className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition ${
-              settingsOpen
+              panel === 'history'
+                ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
+                : 'text-[#5E5E63] hover:bg-black/[0.06] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:bg-white/[0.1] dark:hover:text-white'
+            }`}
+          >
+            <HistoryIcon className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPanel((p) => (p === 'settings' ? 'optimize' : 'settings'))}
+            title={panel === 'settings' ? '关闭设置' : '设置（通用 / 模型 / 模板 / 关于）'}
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition ${
+              panel === 'settings'
                 ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
                 : 'text-[#5E5E63] hover:bg-black/[0.06] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:bg-white/[0.1] dark:hover:text-white'
             }`}
@@ -256,7 +349,7 @@ export function App() {
           </div>
         ) : (
           <>
-            <div className={settingsOpen ? 'hidden' : 'h-full'}>
+            <div className={panel === 'optimize' ? 'h-full' : 'hidden'}>
               <OptimizeWorkspace
                 models={config.models}
                 templates={templates}
@@ -265,6 +358,9 @@ export function App() {
                 submitShortcut={config.submitShortcut}
                 autoCopy={config.autoCopy}
                 defaultRenderMode={config.defaultRenderMode}
+                recordHistory={config.recordHistory}
+                loadHistoryRequest={loadHistoryRequest}
+                onRecordHistory={handleRecordHistory}
                 onSelectTemplate={setSelectedTemplateId}
                 onOpenModelSettings={() => openSettingsAt('models')}
                 onOpenTemplateSettings={() => openSettingsAt('templates')}
@@ -272,11 +368,25 @@ export function App() {
               />
             </div>
 
-            {settingsOpen && (
+            {panel === 'history' && (
+              <HistoryView
+                entries={history}
+                recordHistory={config.recordHistory}
+                onToggleRecordHistory={(enabled) =>
+                  handleUpdateGeneralConfig({ recordHistory: enabled })
+                }
+                onDeleteEntry={handleDeleteHistory}
+                onClearAll={handleClearHistory}
+                onLoadEntry={handleLoadHistoryEntry}
+                onBackToOptimize={() => setPanel('optimize')}
+              />
+            )}
+
+            {panel === 'settings' && (
               <SettingsView
                 section={settingsSection}
                 onChangeSection={setSettingsSection}
-                onBackToOptimize={() => setSettingsOpen(false)}
+                onBackToOptimize={() => setPanel('optimize')}
                 config={config}
                 templates={templates}
                 configPath={configPath}

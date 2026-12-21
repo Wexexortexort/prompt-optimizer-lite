@@ -10,6 +10,20 @@ export type SubmitShortcut = 'ctrl_enter' | 'enter';
 
 export type RenderMode = 'markdown' | 'raw';
 
+export type CloseBehavior = 'tray' | 'exit';
+
+export interface HistoryEntry {
+  id: string;
+  createdAt: number;
+  modelName: string;
+  modelId: string;
+  templateName: string;
+  templateId: string;
+  rawPrompt: string;
+  optimizedPrompt: string;
+  iterationInstruction?: string | null;
+}
+
 export interface ModelConfig {
   id: string;
   name: string;
@@ -43,6 +57,9 @@ export interface AppConfig {
   autoCopy: boolean;
   submitShortcut: SubmitShortcut;
   defaultRenderMode: RenderMode;
+  recordHistory: boolean;
+  autoStart: boolean;
+  closeBehavior: CloseBehavior;
   onboardingCompleted: boolean;
   defaultModelId: string | null;
   defaultTemplateId: string | null;

@@ -64,6 +64,12 @@ pub struct AppConfig {
     pub submit_shortcut: String,
     #[serde(default = "default_render_mode")]
     pub default_render_mode: String,
+    #[serde(default = "default_record_history")]
+    pub record_history: bool,
+    #[serde(default)]
+    pub auto_start: bool,
+    #[serde(default = "default_close_behavior")]
+    pub close_behavior: String,
     #[serde(default)]
     pub onboarding_completed: bool,
     #[serde(default)]
@@ -100,8 +106,16 @@ fn default_render_mode() -> String {
     "markdown".to_string()
 }
 
+fn default_record_history() -> bool {
+    true
+}
+
+fn default_close_behavior() -> String {
+    "exit".to_string()
+}
+
 fn default_template_id() -> Option<String> {
-    Some("builtin-general".to_string())
+    Some("builtin-intent-polish".to_string())
 }
 
 impl Default for AppConfig {
@@ -115,6 +129,9 @@ impl Default for AppConfig {
             auto_copy: false,
             submit_shortcut: default_submit_shortcut(),
             default_render_mode: default_render_mode(),
+            record_history: default_record_history(),
+            auto_start: false,
+            close_behavior: default_close_behavior(),
             onboarding_completed: false,
             default_model_id: None,
             default_template_id: default_template_id(),
@@ -238,6 +255,13 @@ mod tests {
         assert!(!parsed.auto_copy);
         assert_eq!(parsed.submit_shortcut, "ctrl_enter");
         assert_eq!(parsed.default_render_mode, "markdown");
+        assert!(parsed.record_history);
+        assert!(!parsed.auto_start);
+        assert_eq!(parsed.close_behavior, "exit");
         assert!(!parsed.onboarding_completed);
+        assert_eq!(
+            AppConfig::default().default_template_id.as_deref(),
+            Some("builtin-intent-polish")
+        );
     }
 }

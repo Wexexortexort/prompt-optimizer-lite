@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cancelOptimizeStream, listenStreamEvents, startOptimizeStream } from '../api/tauri';
-import type { ModelConfig, PromptTemplate, RenderMode, SubmitShortcut } from '../types';
+import type { HistoryEntry, ModelConfig, PromptTemplate, RenderMode, SubmitShortcut } from '../types';
 import { ArrowUpIcon, CheckIcon, CopyIcon, RotateCcwIcon, StopIcon } from './Icons';
 import { MarkdownView } from './MarkdownView';
 
@@ -12,6 +12,9 @@ interface OptimizeWorkspaceProps {
   submitShortcut: SubmitShortcut;
   autoCopy: boolean;
   defaultRenderMode: RenderMode;
+  recordHistory: boolean;
+  loadHistoryRequest: { nonce: number; entry: HistoryEntry } | null;
+  onRecordHistory: (entry: HistoryEntry) => void;
   onSelectTemplate: (id: string) => void;
   onOpenModelSettings: () => void;
   onOpenTemplateSettings: () => void;
@@ -26,6 +29,9 @@ export function OptimizeWorkspace({
   submitShortcut,
   autoCopy,
   defaultRenderMode,
+  recordHistory,
+  loadHistoryRequest,
+  onRecordHistory,
   onSelectTemplate,
   onOpenModelSettings,
   onOpenTemplateSettings,
@@ -52,10 +58,34 @@ export function OptimizeWorkspace({
   const streamAccRef = useRef('');
   const autoCopyRef = useRef(autoCopy);
   autoCopyRef.current = autoCopy;
+  const recordHistoryRef = useRef(recordHistory);
+  recordHistoryRef.current = recordHistory;
+  const onRecordHistoryRef = useRef(onRecordHistory);
+  onRecordHistoryRef.current = onRecordHistory;
+  const activeMetaRef = useRef<{
+    modelId: string;
+    modelName: string;
+    templateId: string;
+    templateName: string;
+    rawPrompt: string;
+    iterationInstruction?: string;
+  } | null>(null);
 
   useEffect(() => {
     setRenderMode(defaultRenderMode);
   }, [defaultRenderMode]);
+
+  useEffect(() => {
+    if (!loadHistoryRequest) return;
+    const { entry } = loadHistoryRequest;
+    setRawPrompt(entry.rawPrompt);
+    setVersions([entry.optimizedPrompt]);
+    setReasoning('');
+    setElapsedMs(null);
+    if (templates.some((t) => t.id === entry.templateId)) {
+      onSelectTemplate(entry.templateId);
+    }
+  }, [loadHistoryRequest, templates, onSelectTemplate]);
 
   const currentOutput = isStreaming
     ? streamingText
@@ -76,6 +106,20 @@ export function OptimizeWorkspace({
         const finalText = streamAccRef.current.trim();
         if (finalText) {
           setVersions((prev) => [...prev, finalText]);
+          const meta = activeMetaRef.current;
+          if (!ev.cancelled && recordHistoryRef.current && meta) {
+            onRecordHistoryRef.current({
+              id: ev.requestId,
+              createdAt: Date.now(),
+              modelId: meta.modelId,
+              modelName: meta.modelName,
+              templateId: meta.templateId,
+              templateName: meta.templateName,
+              rawPrompt: meta.rawPrompt,
+              optimizedPrompt: finalText,
+              iterationInstruction: meta.iterationInstruction || null,
+            });
+          }
           if (!ev.cancelled && autoCopyRef.current) {
             void navigator.clipboard
               .writeText(finalText)
@@ -90,6 +134,7 @@ export function OptimizeWorkspace({
         setStreamingText('');
         setIsStreaming(false);
         activeRequestIdRef.current = null;
+        activeMetaRef.current = null;
         if (typeof ev.elapsedMs === 'number') {
           setElapsedMs(ev.elapsedMs);
         }
@@ -128,6 +173,14 @@ export function OptimizeWorkspace({
 
     const reqId = crypto.randomUUID();
     activeRequestIdRef.current = reqId;
+    activeMetaRef.current = {
+      modelId: activeModel.id,
+      modelName: activeModel.name,
+      templateId: activeTemplate.id,
+      templateName: activeTemplate.name,
+      rawPrompt: rawPrompt.trim(),
+      iterationInstruction: iterationInstruction?.trim() || undefined,
+    };
     streamAccRef.current = '';
     setStreamingText('');
     setReasoning('');

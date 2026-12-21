@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type {
   AppConfig,
+  CloseBehavior,
   FontSizeMode,
   GlassStyle,
   RenderMode,
@@ -227,6 +228,87 @@ export function GeneralSettings({
               }`}
             />
           </button>
+        </div>
+
+        <div className="h-px bg-black/[0.06] dark:bg-white/[0.08]" />
+
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="text-[12.5px] font-medium text-[#1D1D1F] dark:text-white">记录优化历史</div>
+            <div className="text-[11px] text-[#86868B]">与主页「历史」面板开关保持同步，最多保留最近 100 条</div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={config.recordHistory}
+            onClick={() => void onUpdateConfig({ recordHistory: !config.recordHistory })}
+            className={`relative h-5 w-9 shrink-0 rounded-full transition ${
+              config.recordHistory ? 'bg-[#0071E3] dark:bg-[#0A84FF]' : 'bg-black/20 dark:bg-white/20'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
+                config.recordHistory ? 'translate-x-4' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="h-px bg-black/[0.06] dark:bg-white/[0.08]" />
+
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="text-[12.5px] font-medium text-[#1D1D1F] dark:text-white">开机自动启动</div>
+            <div className="text-[11px] text-[#86868B]">登录 Windows 后自动启动 PromptOptimizerLite</div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={config.autoStart}
+            onClick={() => void onUpdateConfig({ autoStart: !config.autoStart })}
+            className={`relative h-5 w-9 shrink-0 rounded-full transition ${
+              config.autoStart ? 'bg-[#0071E3] dark:bg-[#0A84FF]' : 'bg-black/20 dark:bg-white/20'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
+                config.autoStart ? 'translate-x-4' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="h-px bg-black/[0.06] dark:bg-white/[0.08]" />
+
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="text-[12.5px] font-medium text-[#1D1D1F] dark:text-white">关闭窗口行为</div>
+            <div className="text-[11px] text-[#86868B]">点击右上角关闭按钮后的动作</div>
+          </div>
+          <div className="flex shrink-0 rounded-lg bg-black/[0.05] p-0.5 dark:bg-white/[0.08]">
+            {(
+              [
+                { value: 'tray', label: '最小化到托盘' },
+                { value: 'exit', label: '直接退出' },
+              ] as { value: CloseBehavior; label: string }[]
+            ).map((opt) => {
+              const active = config.closeBehavior === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => void onUpdateConfig({ closeBehavior: opt.value })}
+                  className={`rounded-[6px] px-2.5 py-1 text-[11px] font-medium transition ${
+                    active
+                      ? 'bg-white text-[#1D1D1F] shadow-2xs dark:bg-white/[0.2] dark:text-white'
+                      : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="h-px bg-black/[0.06] dark:bg-white/[0.08]" />

@@ -76,7 +76,7 @@ export function TemplateManager({
   const handleDelete = async (id: string) => {
     const existingCustom = templates.filter((t) => !t.builtin);
     const nextCustom = existingCustom.filter((t) => t.id !== id);
-    const nextDefault = defaultTemplateId === id ? 'builtin-general' : defaultTemplateId;
+    const nextDefault = defaultTemplateId === id ? 'builtin-intent-polish' : defaultTemplateId;
     await onSaveCustomTemplates(nextCustom, nextDefault);
     setDraft(null);
     setSelectedId(nextDefault || templates[0]?.id || '');

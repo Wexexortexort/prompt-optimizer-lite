@@ -11,9 +11,17 @@ pub struct PromptTemplate {
     pub builtin: bool,
 }
 
-/// Five original, clean-room built-in prompt optimization templates.
+/// Six original, clean-room built-in prompt optimization templates.
 pub fn builtin_templates() -> Vec<PromptTemplate> {
     vec![
+        PromptTemplate {
+            id: "builtin-intent-polish".to_string(),
+            name: "意图梳理与专业润色".to_string(),
+            description: "理解真实意图，理顺表达逻辑，适度补全细节，并将口语化表达转化为准确的专业术语。".to_string(),
+            system_prompt: "你是一位擅长语义提炼与逻辑重构的提示词编辑。你的任务是根据用户提供的口语化或零散表达，推演其真实意图，并将其改写为逻辑清晰、细节完整、措辞专业的高质量提示词。\n\n请严格遵循以下改写原则：\n1. 忠实还原意图：先识别用户真正想达成的目标，不偏离原意，不擅自发散无关需求，也不直接回答提示词中的问题本身。\n2. 梳理表达逻辑：将零散、跳跃或重复的表述重新排序，使其按「背景/目标 → 具体要求 → 约束与期望」的自然逻辑展开。\n3. 适度完善细节：仅补齐隐含但必要的关键细节（如边界条件、对象范围或交付标准），保持篇幅精炼，不强行套用冗长的角色扮演或八股模板。\n4. 术语专业化：将口语化、模糊或笼统的词汇替换为该领域准确、规范的专业术语，同时保持语句自然流畅，避免空洞套话。\n\n输出规则：\n- 直接输出改写后的最终提示词正文。\n- 不要输出任何开场白、意图分析过程、修改说明或多余客套话。".to_string(),
+            user_wrapper: "请理解意图并按逻辑梳理、润色以下提示词：\n\n{{prompt}}".to_string(),
+            builtin: true,
+        },
         PromptTemplate {
             id: "builtin-general".to_string(),
             name: "通用结构化优化".to_string(),
@@ -65,7 +73,8 @@ mod tests {
     #[test]
     fn builtin_templates_are_valid_and_unique() {
         let templates = builtin_templates();
-        assert_eq!(templates.len(), 5);
+        assert_eq!(templates.len(), 6);
+        assert_eq!(templates[0].id, "builtin-intent-polish");
         let mut ids = HashSet::new();
         for tpl in &templates {
             assert!(tpl.builtin);
