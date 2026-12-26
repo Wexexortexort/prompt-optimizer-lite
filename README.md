@@ -4,6 +4,14 @@
 
 一个从零构建的轻量级 Windows 桌面提示词优化伴侣，基于 **Tauri v2 (Rust + WebView2)** + **React 19 + TypeScript + Tailwind CSS v4**。
 
+## 下载安装
+
+前往 [GitHub Releases 最新版本](https://github.com/Wexexortexort/prompt-optimizer-lite/releases/latest) 直接下载：
+
+- **`PromptOptimizerLite_<version>_x64-setup.exe`**（推荐）：标准 Windows x64 安装包（当前用户目录安装，支持中英文界面）。
+- **`PromptOptimizerLite_<version>_x64-portable.exe`**：单文件免安装便携版，双击即用（需系统自带 WebView2 Runtime，Windows 10/11 通常已内置）。
+- **`SHA256SUMS.txt`**：安装包与便携版文件的 SHA-256 校验值。
+
 ## 核心特性
 
 - **极简浮岛毛玻璃界面**：参考桌面效率工具设计，无冗余边框与嵌套标签栏；支持 Windows 11 原生 Acrylic 材质、`通透 / 标准 / 柔和` 三档质感、浅色/深色/跟随系统主题以及窗口置顶。
@@ -41,6 +49,11 @@ npm run tauri build
 
 # 同步更新三处版本号（package.json / tauri.conf.json / Cargo.toml）
 node scripts/sync-version.mjs 0.2.0
+
+# 打标签并推送，自动触发 GitHub Actions 构建并发布 Release
+git add -A && git commit -m "chore: release v0.2.0"
+git tag -a v0.2.0 -m "PromptOptimizerLite v0.2.0"
+git push origin main --tags
 ```
 
 ## 开源协议

@@ -4,6 +4,14 @@
 
 An ultra-lightweight Windows desktop prompt-optimization companion built from scratch with **Tauri v2 (Rust + WebView2)**, **React 19**, **TypeScript**, and **Tailwind CSS v4**.
 
+## Download
+
+Get the latest Windows build from [GitHub Releases](https://github.com/Wexexortexort/prompt-optimizer-lite/releases/latest):
+
+- **`PromptOptimizerLite_<version>_x64-setup.exe`** (recommended): Standard Windows x64 installer (current-user install, Simplified Chinese & English UI).
+- **`PromptOptimizerLite_<version>_x64-portable.exe`**: Single-file portable executable (requires WebView2 Runtime, preinstalled on most Windows 10/11 systems).
+- **`SHA256SUMS.txt`**: SHA-256 checksums for both binaries.
+
 ## Key Features
 
 - **Minimalist Floating Frosted-Glass UI**: Clean borderless companion window (`820 × 400`) with Windows 11 native Acrylic backdrop, selectable glass translucency (`Clear / Standard / Soft`), System/Light/Dark appearance, and Always-on-Top pin toggle.
@@ -41,6 +49,11 @@ npm run tauri build
 
 # Sync version across package.json, tauri.conf.json, and Cargo.toml
 node scripts/sync-version.mjs 0.2.0
+
+# Tag and push to trigger GitHub Actions Windows build & Release publishing
+git add -A && git commit -m "chore: release v0.2.0"
+git tag -a v0.2.0 -m "PromptOptimizerLite v0.2.0"
+git push origin main --tags
 ```
 
 ## License

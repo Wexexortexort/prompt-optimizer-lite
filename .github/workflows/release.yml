@@ -1,0 +1,145 @@
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish (defaults to v<package.json version>)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Verify version consistency
+        shell: pwsh
+        env:
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pkg = Get-Content 'package.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+          $tauri = Get-Content 'src-tauri/tauri.conf.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+          $cargoRaw = Get-Content 'src-tauri/Cargo.toml' -Raw -Encoding UTF8
+          if ($cargoRaw -notmatch '(?ms)^\[package\].*?^version\s*=\s*"([^"]+)"') {
+            throw 'Could not parse version from src-tauri/Cargo.toml'
+          }
+          $pkgVer = [string]$pkg.version
+          $tauriVer = [string]$tauri.version
+          $cargoVer = [string]$Matches[1]
+
+          Write-Host "package.json=$pkgVer, tauri.conf.json=$tauriVer, Cargo.toml=$cargoVer"
+          if ($pkgVer -ne $tauriVer -or $pkgVer -ne $cargoVer) {
+            throw "Version mismatch detected! Run: node scripts/sync-version.mjs $pkgVer"
+          }
+
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $releaseTag = $env:GITHUB_REF_NAME
+            $tagVer = $releaseTag.TrimStart('v', 'V')
+            if ($tagVer -ne $pkgVer) {
+              throw "Tag $releaseTag does not match project version $pkgVer"
+            }
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_TAG)) {
+            $releaseTag = $env:INPUT_TAG.Trim()
+          } else {
+            $releaseTag = "v$pkgVer"
+          }
+
+          "APP_VERSION=$pkgVer" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "RELEASE_TAG=$releaseTag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Resolved APP_VERSION=$pkgVer, RELEASE_TAG=$releaseTag"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run streaming markdown tests
+        run: node scripts/test-markdown.mjs
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Run Rust unit tests
+        working-directory: src-tauri
+        run: cargo test --lib
+
+      - name: Build Tauri Windows app & NSIS installer
+        run: npm run tauri build
+
+      - name: Stage release assets and checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = 'release-assets'
+          if (Test-Path $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+          New-Item -ItemType Directory -Path $stage | Out-Null
+
+          $setupSrc = Get-ChildItem -Path 'src-tauri/target/release/bundle/nsis' -Filter '*-setup.exe' | Select-Object -First 1
+          if (-not $setupSrc) {
+            throw 'NSIS setup executable not found under src-tauri/target/release/bundle/nsis'
+          }
+          $portableSrc = 'src-tauri/target/release/prompt-optimizer-lite.exe'
+          if (-not (Test-Path $portableSrc)) {
+            throw 'Portable executable not found at src-tauri/target/release/prompt-optimizer-lite.exe'
+          }
+
+          $setupDst = Join-Path $stage "PromptOptimizerLite_$($env:APP_VERSION)_x64-setup.exe"
+          $portableDst = Join-Path $stage "PromptOptimizerLite_$($env:APP_VERSION)_x64-portable.exe"
+          Copy-Item -LiteralPath $setupSrc.FullName -Destination $setupDst -Force
+          Copy-Item -LiteralPath $portableSrc -Destination $portableDst -Force
+
+          $shaLines = @()
+          foreach ($f in @($setupDst, $portableDst)) {
+            $hash = (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower()
+            $shaLines += "$hash  $(Split-Path -Leaf $f)"
+          }
+          [System.IO.File]::WriteAllText((Join-Path $stage 'SHA256SUMS.txt'), ($shaLines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
+          Get-ChildItem -Path $stage | Select-Object Name, Length
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:RELEASE_TAG
+          $assets = @(Get-ChildItem -Path 'release-assets' -File | ForEach-Object { $_.FullName })
+          if ($assets.Count -eq 0) {
+            throw 'No release assets found to upload.'
+          }
+
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag already exists; uploading assets with --clobber..."
+            gh release upload $tag @assets --clobber
+          } else {
+            Write-Host "Creating release $tag..."
+            gh release create $tag @assets --title "PromptOptimizerLite $tag" --generate-notes --latest
+          }
+          if ($LASTEXITCODE -ne 0) {
+            throw "gh release command failed with exit code $LASTEXITCODE"
+          }
