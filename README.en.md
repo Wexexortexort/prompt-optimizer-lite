@@ -41,6 +41,20 @@ Get the latest Windows build from [GitHub Releases](https://github.com/Wexexorte
 - **`PromptOptimizerLite_<version>_x64-portable.exe`**: Single-file portable executable (requires WebView2 Runtime, preinstalled on most Windows 10/11 systems).
 - **`SHA256SUMS.txt`**: SHA-256 checksums for both binaries.
 
+## Prerequisites & Model API Setup
+
+> **This app does not bundle any model quota or route requests through a third-party proxy.** Before optimizing prompts, provide your own API key (BYOK) or connect a local model server (no key required).
+
+- **Supported protocols & 12 built-in presets**:
+  - **OpenAI-compatible**: OpenAI, DeepSeek, Grok, Zhipu GLM, SiliconFlow, OpenRouter, MiniMax, and any custom OpenAI-compatible endpoint;
+  - **Native protocols**: Anthropic Claude and Google Gemini;
+  - **Local models (no key required)**: Ollama (`http://localhost:11434/v1`) and LM Studio (`http://localhost:1234/v1`).
+- **Quick setup**:
+  1. Follow the skippable onboarding prompt on first launch;
+  2. Anytime later, click **Add more models…** in the top model dropdown or open **Settings → Models**;
+  3. Pick a preset, paste your API key (leave empty for local servers), optionally click **Fetch** to load remote `/models`, and run **Test** to verify connectivity.
+- **Privacy & proxy**: API keys are stored strictly locally in `%APPDATA%\com.wexexortexort.prompt-optimizer-lite\config.json`. All requests are sent directly from the Rust backend and inherit Windows system proxy settings.
+
 ## More Screenshots
 
 <p align="center">

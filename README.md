@@ -40,6 +40,20 @@
 - **`PromptOptimizerLite_<version>_x64-portable.exe`**：单文件免安装便携版，双击即用（需系统自带 WebView2 Runtime，Windows 10/11 通常已内置）。
 - **`SHA256SUMS.txt`**：安装包与便携版文件的 SHA-256 校验值。
 
+## 使用前提与模型 API 接入
+
+> **本软件不内置模型额度，也不经过任何第三方中转服务器。** 使用前需要自行准备一个模型 API Key，或连接本机运行的本地模型服务（无需 Key）。
+
+- **支持的协议与 12 套内置预设**：
+  - **OpenAI 兼容协议**：OpenAI、DeepSeek、Grok、智谱 GLM、SiliconFlow、OpenRouter、MiniMax，以及任意自定义 OpenAI 兼容端点；
+  - **原生协议**：Anthropic Claude、Google Gemini；
+  - **本地部署（免 Key）**：Ollama（`http://localhost:11434/v1`）、LM Studio（`http://localhost:1234/v1`）。
+- **快速接入步骤**：
+  1. 首次启动会弹出快速引导（可跳过）；
+  2. 后续可随时点击顶栏模型下拉框底部的「添加更多模型…」或右上角「设置 → 模型管理」；
+  3. 选择预设、填入 API Key（本地模型可留空），支持一键「拉取」远端模型列表并「测试」连通性。
+- **隐私与网络**：API Key 仅保存在本机 `%APPDATA%\com.wexexortexort.prompt-optimizer-lite\config.json`；所有请求由 Rust 后端直连你配置的目标 API，自动继承 Windows 系统代理。
+
 ## 更多界面预览
 
 <p align="center">
