@@ -10,6 +10,7 @@ import {
   saveAppConfig,
   setAutoStartEnabled,
   setCloseBehaviorMode,
+  setGlobalShortcut,
   syncWindowAlwaysOnTop,
   syncWindowTheme,
   toggleMaximizeWindow,
@@ -51,8 +52,9 @@ export function App() {
     entry: HistoryEntry;
   } | null>(null);
   const [configPath, setConfigPath] = useState('');
+  const [defaultBuiltinTemplateId, setDefaultBuiltinTemplateId] = useState('builtin-deep-intent');
   const [selectedModelId, setSelectedModelId] = useState('');
-  const [selectedTemplateId, setSelectedTemplateId] = useState('builtin-intent-polish');
+  const [selectedTemplateId, setSelectedTemplateId] = useState('builtin-deep-intent');
   const [toast, setToast] = useState<{ text: string; isError: boolean } | null>(null);
 
   const notify = useCallback((text: string, isError = false) => {
@@ -68,14 +70,20 @@ export function App() {
         setConfig(payload.config);
         setTemplates(payload.templates);
         setConfigPath(payload.configPath);
+        setDefaultBuiltinTemplateId(payload.defaultBuiltinTemplateId || 'builtin-deep-intent');
+        const enabledModels = payload.config.models.filter((m) => m.enabled);
         const defaultM =
-          payload.config.defaultModelId ||
-          payload.config.models.find((m) => m.enabled)?.id ||
-          '';
+          (payload.config.defaultModelId &&
+          enabledModels.some((m) => m.id === payload.config.defaultModelId)
+            ? payload.config.defaultModelId
+            : enabledModels[0]?.id) || '';
         const defaultT =
-          payload.config.defaultTemplateId ||
-          payload.templates[0]?.id ||
-          'builtin-intent-polish';
+          (payload.config.defaultTemplateId &&
+          payload.templates.some((t) => t.id === payload.config.defaultTemplateId)
+            ? payload.config.defaultTemplateId
+            : payload.templates.some((t) => t.id === payload.defaultBuiltinTemplateId)
+              ? payload.defaultBuiltinTemplateId
+              : payload.templates[0]?.id) || 'builtin-deep-intent';
         setSelectedModelId(defaultM);
         setSelectedTemplateId(defaultT);
         void syncWindowTheme(payload.config.theme || 'system');
@@ -123,8 +131,13 @@ export function App() {
       setConfig(payload.config);
       setTemplates(payload.templates);
       setConfigPath(payload.configPath);
+      if (payload.defaultBuiltinTemplateId) {
+        setDefaultBuiltinTemplateId(payload.defaultBuiltinTemplateId);
+      }
+      return payload;
     } catch (err) {
       notify(err instanceof Error ? err.message : String(err), true);
+      return null;
     }
   };
 
@@ -139,9 +152,37 @@ export function App() {
     }
     if (partial.autoStart !== undefined) {
       try {
-        const applied = await setAutoStartEnabled(partial.autoStart);
+        const applied = await setAutoStartEnabled(partial.autoStart, next.autoStartMinimized);
         next = { ...next, autoStart: applied };
-        notify(applied ? '已开启开机自动启动' : '已关闭开机自动启动');
+        notify(
+          applied
+            ? next.autoStartMinimized
+              ? '已开启开机自启（静默最小化到托盘）'
+              : '已开启开机自动启动'
+            : '已关闭开机自动启动',
+        );
+      } catch (err) {
+        notify(err instanceof Error ? err.message : String(err), true);
+        return;
+      }
+    } else if (partial.autoStartMinimized !== undefined && config.autoStart) {
+      try {
+        await setAutoStartEnabled(true, partial.autoStartMinimized);
+        notify(
+          partial.autoStartMinimized
+            ? '开机自启将静默最小化到托盘'
+            : '开机自启将直接显示主窗口',
+        );
+      } catch (err) {
+        notify(err instanceof Error ? err.message : String(err), true);
+        return;
+      }
+    }
+    if (partial.globalShortcut !== undefined) {
+      try {
+        const applied = await setGlobalShortcut(partial.globalShortcut);
+        next = { ...next, globalShortcut: applied };
+        notify(applied ? `全局快捷键已设为 ${applied}` : '已禁用全局快捷键');
       } catch (err) {
         notify(err instanceof Error ? err.message : String(err), true);
         return;
@@ -181,9 +222,13 @@ export function App() {
     defaultTemplateId: string | null,
   ) => {
     if (!config) return;
-    await persistConfig({ ...config, customTemplates, defaultTemplateId });
-    if (defaultTemplateId) {
-      setSelectedTemplateId(defaultTemplateId);
+    const payload = await persistConfig({ ...config, customTemplates, defaultTemplateId });
+    if (payload && !payload.templates.some((t) => t.id === selectedTemplateId)) {
+      setSelectedTemplateId(
+        (defaultTemplateId && payload.templates.some((t) => t.id === defaultTemplateId)
+          ? defaultTemplateId
+          : payload.defaultBuiltinTemplateId || payload.templates[0]?.id) || '',
+      );
     }
   };
 
@@ -389,6 +434,7 @@ export function App() {
                 onBackToOptimize={() => setPanel('optimize')}
                 config={config}
                 templates={templates}
+                defaultBuiltinTemplateId={defaultBuiltinTemplateId}
                 configPath={configPath}
                 onUpdateConfig={handleUpdateGeneralConfig}
                 onSaveModels={handleSaveModels}

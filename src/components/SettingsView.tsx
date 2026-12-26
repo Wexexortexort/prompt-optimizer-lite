@@ -13,6 +13,7 @@ interface SettingsViewProps {
   onBackToOptimize: () => void;
   config: AppConfig;
   templates: PromptTemplate[];
+  defaultBuiltinTemplateId: string;
   configPath: string;
   onUpdateConfig: (partial: Partial<AppConfig>) => Promise<void>;
   onSaveModels: (models: ModelConfig[], defaultModelId: string | null) => Promise<void>;
@@ -33,6 +34,7 @@ export function SettingsView({
   onBackToOptimize,
   config,
   templates,
+  defaultBuiltinTemplateId,
   configPath,
   onUpdateConfig,
   onSaveModels,
@@ -90,6 +92,7 @@ export function SettingsView({
           <TemplateManager
             templates={templates}
             defaultTemplateId={config.defaultTemplateId}
+            defaultBuiltinTemplateId={defaultBuiltinTemplateId}
             onSaveCustomTemplates={onSaveCustomTemplates}
             onNotify={onNotify}
           />

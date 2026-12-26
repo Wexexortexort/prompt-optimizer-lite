@@ -9,27 +9,38 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Emitter};
 
+use tokio::sync::Notify;
+
 use crate::config::{ApiProtocol, ModelConfig};
 
 pub const STREAM_EVENT_NAME: &str = "llm-stream";
 
+struct CancelToken {
+    cancelled: AtomicBool,
+    notify: Notify,
+}
+
 #[derive(Default)]
 pub struct StreamRegistry {
-    tokens: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    tokens: Mutex<HashMap<String, Arc<CancelToken>>>,
 }
 
 impl StreamRegistry {
-    pub fn register(&self, request_id: &str) -> Arc<AtomicBool> {
-        let cancel_flag = Arc::new(AtomicBool::new(false));
-        let mut guard = self.tokens.lock().expect("stream registry poisoned");
-        guard.insert(request_id.to_string(), Arc::clone(&cancel_flag));
-        cancel_flag
+    fn register(&self, request_id: &str) -> Arc<CancelToken> {
+        let token = Arc::new(CancelToken {
+            cancelled: AtomicBool::new(false),
+            notify: Notify::new(),
+        });
+        let mut guard = self.tokens.lock().unwrap_or_else(|e| e.into_inner());
+        guard.insert(request_id.to_string(), Arc::clone(&token));
+        token
     }
 
     pub fn cancel(&self, request_id: &str) -> bool {
-        let guard = self.tokens.lock().expect("stream registry poisoned");
-        if let Some(flag) = guard.get(request_id) {
-            flag.store(true, Ordering::SeqCst);
+        let guard = self.tokens.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(token) = guard.get(request_id) {
+            token.cancelled.store(true, Ordering::SeqCst);
+            token.notify.notify_waiters();
             true
         } else {
             false
@@ -37,7 +48,7 @@ impl StreamRegistry {
     }
 
     pub fn remove(&self, request_id: &str) {
-        let mut guard = self.tokens.lock().expect("stream registry poisoned");
+        let mut guard = self.tokens.lock().unwrap_or_else(|e| e.into_inner());
         guard.remove(request_id);
     }
 }
@@ -445,14 +456,24 @@ pub async fn run_optimize_stream(
     }
 
     let request_id = req.request_id.clone();
-    let cancel_flag = registry.register(&request_id);
+    let cancel_token = registry.register(&request_id);
     let started = Instant::now();
 
     let result: Result<bool, String> = async {
         let client = build_http_client(req.model.timeout_secs)?;
         let (sys, msgs) = build_messages(&req);
         let builder = build_chat_request(&client, &req.model, &sys, &msgs, true)?;
-        let resp = builder.send().await.map_err(|e| format!("网络请求失败: {e}"))?;
+
+        if cancel_token.cancelled.load(Ordering::SeqCst) {
+            return Ok(true);
+        }
+
+        let resp = tokio::select! {
+            biased;
+            _ = cancel_token.notify.notified() => return Ok(true),
+            res = builder.send() => res.map_err(|e| format!("网络请求失败: {e}"))?,
+        };
+
         let status = resp.status();
         if !status.is_success() {
             let err_body = resp.text().await.unwrap_or_default();
@@ -464,16 +485,30 @@ pub async fn run_optimize_stream(
         let mut line_buf: Vec<u8> = Vec::new();
         let mut cancelled = false;
 
-        'stream_loop: while let Some(chunk_res) = byte_stream.next().await {
-            if cancel_flag.load(Ordering::SeqCst) {
+        'stream_loop: loop {
+            if cancel_token.cancelled.load(Ordering::SeqCst) {
                 cancelled = true;
                 break;
             }
+
+            let next_item = tokio::select! {
+                biased;
+                _ = cancel_token.notify.notified() => {
+                    cancelled = true;
+                    break 'stream_loop;
+                }
+                item = byte_stream.next() => item,
+            };
+
+            let Some(chunk_res) = next_item else {
+                break;
+            };
+
             let chunk = chunk_res.map_err(|e| format!("读取流数据失败: {e}"))?;
             line_buf.extend_from_slice(&chunk);
 
             for line in drain_byte_lines(&mut line_buf) {
-                if cancel_flag.load(Ordering::SeqCst) {
+                if cancel_token.cancelled.load(Ordering::SeqCst) {
                     cancelled = true;
                     break 'stream_loop;
                 }
@@ -791,5 +826,18 @@ mod tests {
         let data = drained[0].strip_prefix("data:").unwrap();
         let parsed = parse_sse_data_line(&ApiProtocol::Openai, data);
         assert_eq!(parsed.delta, "中文");
+    }
+
+    #[tokio::test]
+    async fn stream_registry_cancel_wakes_waiter_immediately() {
+        let registry = StreamRegistry::default();
+        let token = registry.register("req-1");
+        let notified = token.notify.notified();
+        assert!(registry.cancel("req-1"));
+        assert!(token.cancelled.load(Ordering::SeqCst));
+        tokio::time::timeout(Duration::from_millis(200), notified)
+            .await
+            .expect("notify waiter should resolve immediately");
+        registry.remove("req-1");
     }
 }

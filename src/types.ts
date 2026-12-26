@@ -59,7 +59,11 @@ export interface AppConfig {
   defaultRenderMode: RenderMode;
   recordHistory: boolean;
   autoStart: boolean;
+  autoStartMinimized: boolean;
   closeBehavior: CloseBehavior;
+  globalShortcut: string | null;
+  windowWidth?: number | null;
+  windowHeight?: number | null;
   onboardingCompleted: boolean;
   defaultModelId: string | null;
   defaultTemplateId: string | null;
@@ -70,6 +74,7 @@ export interface AppConfig {
 export interface AppStatePayload {
   config: AppConfig;
   templates: PromptTemplate[];
+  defaultBuiltinTemplateId: string;
   configPath: string;
 }
 

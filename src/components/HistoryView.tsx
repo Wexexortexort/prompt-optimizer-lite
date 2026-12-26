@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { HistoryEntry } from '../types';
 import { ArrowLeftIcon, CheckIcon, CopyIcon, TrashIcon } from './Icons';
 import { MarkdownView } from './MarkdownView';
@@ -37,12 +37,46 @@ export function HistoryView({
 }: HistoryViewProps) {
   const [selectedId, setSelectedId] = useState<string>(entries[0]?.id || '');
   const [copied, setCopied] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const clearTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!entries.some((e) => e.id === selectedId)) {
       setSelectedId(entries[0]?.id || '');
     }
+    if (entries.length === 0) {
+      setConfirmClear(false);
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current);
+        clearTimerRef.current = null;
+      }
+    }
   }, [entries, selectedId]);
+
+  useEffect(() => {
+    return () => {
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleClearClick = () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      clearTimerRef.current = window.setTimeout(() => {
+        setConfirmClear(false);
+        clearTimerRef.current = null;
+      }, 3000);
+      return;
+    }
+    setConfirmClear(false);
+    if (clearTimerRef.current !== null) {
+      window.clearTimeout(clearTimerRef.current);
+      clearTimerRef.current = null;
+    }
+    void onClearAll();
+  };
 
   const active = entries.find((e) => e.id === selectedId) || entries[0] || null;
 
@@ -99,11 +133,15 @@ export function HistoryView({
             {entries.length > 0 && (
               <button
                 type="button"
-                onClick={() => void onClearAll()}
-                title="清空全部历史"
-                className="rounded-md px-1.5 py-0.5 text-[10.5px] text-rose-600 transition hover:bg-rose-500/10 dark:text-rose-400"
+                onClick={handleClearClick}
+                title={confirmClear ? '再次点击确认清空全部历史' : '清空全部历史'}
+                className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-medium transition ${
+                  confirmClear
+                    ? 'bg-rose-600 text-white hover:bg-rose-700'
+                    : 'text-rose-600 hover:bg-rose-500/10 dark:text-rose-400'
+                }`}
               >
-                清空
+                {confirmClear ? '确认清空?' : '清空'}
               </button>
             )}
           </div>

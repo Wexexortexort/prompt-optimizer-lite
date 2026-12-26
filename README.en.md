@@ -7,12 +7,13 @@ An ultra-lightweight Windows desktop prompt-optimization companion built from sc
 ## Key Features
 
 - **Minimalist Floating Frosted-Glass UI**: Clean borderless companion window (`820 × 400`) with Windows 11 native Acrylic backdrop, selectable glass translucency (`Clear / Standard / Soft`), System/Light/Dark appearance, and Always-on-Top pin toggle.
-- **Streamlined Prompt Workspace**: One-click template pill chips across the top, real-time SSE streaming with instant cancellation, Markdown/Raw toggle, one-click copy, and an inline follow-up refinement bar with version rollback.
+- **Streamlined Prompt Workspace**: One-click template pill chips across the top (with mouse-wheel horizontal scroll), real-time SSE streaming with instant cancellation, previous output preserved on failure, Markdown/Raw toggle, one-click copy, and an inline follow-up refinement bar with version rollback.
 - **Native Multi-Protocol Model Client (Zero Heavy SDKs)**: Built directly on Rust `reqwest` + `tokio`, inheriting Windows system proxy settings without browser CORS restrictions. Supports OpenAI-compatible endpoints, Anthropic Claude, and Google Gemini, with connection latency testing, remote `/models` discovery, and inference parameter tuning.
-- **Built-in & Custom Templates**: Includes 6 clean-room built-in prompt optimization templates (`意图梳理与专业润色` set as default) plus full custom template creation, duplication, editing, and default selection.
-- **Optimization History**: Accessible via the titlebar History button next to Settings, supporting browsing, reloading into the workspace, copying, deleting, and clearing, with a recording toggle synced between History and Settings.
-- **Focused Settings Hub**: Skippable first-run onboarding, 4 editor font sizes (`13px–19px`), customizable submit shortcut (`Ctrl + Enter` or `Enter`), auto-copy on completion, launch at Windows startup, close-window behavior (minimize to system tray or exit), GitHub Releases update check, and direct repository link.
-- **Single-Instance & Atomic Local Config**: Prevents duplicate background instances and stores settings atomically in `%APPDATA%\com.wexexortexort.prompt-optimizer-lite\config.json`.
+- **Built-in & Custom Templates**: Includes 6 clean-room built-in prompt optimization templates (`深度意图猜测` as default #1, `意图梳理与专业润色` as #2, plus general structured, coding, writing, and System Prompt normalization), with duplication, editing, default selection, unsaved-change guards, and inline delete confirmation.
+- **Optimization History**: Accessible via the titlebar History button next to Settings, supporting browsing, reloading into the workspace, copying, single delete, and two-click clear all, with a recording toggle synced between History and Settings.
+- **Global Shortcut & Silent Auto-Start**: Configurable global toggle shortcut (default `Ctrl+Alt+P`; `Alt+Space` is explicitly blocked to avoid Windows conflicts; customizable, disableable, and resettable). Supports Windows startup registration with optional silent launch minimized to tray (`--minimized`).
+- **Focused Settings Hub**: Skippable first-run onboarding, 4 editor font sizes (`13px–19px`), customizable submit shortcut (`Ctrl + Enter` or `Enter`), auto-copy on completion, remembered window size, close-window behavior (minimize to system tray or exit), GitHub Releases update check, and direct repository link.
+- **Single-Instance & Atomic Local Config**: Prevents duplicate background instances and stores settings atomically (with lock + retry + versioned config migration) in `%APPDATA%\com.wexexortexort.prompt-optimizer-lite\config.json`.
 
 ## Development & Build
 
@@ -37,6 +38,9 @@ npm run tauri dev
 
 # Build Windows NSIS installer
 npm run tauri build
+
+# Sync version across package.json, tauri.conf.json, and Cargo.toml
+node scripts/sync-version.mjs 0.2.0
 ```
 
 ## License

@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+pub const DEFAULT_TEMPLATE_ID: &str = "builtin-deep-intent";
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PromptTemplate {
@@ -15,6 +17,14 @@ pub struct PromptTemplate {
 pub fn builtin_templates() -> Vec<PromptTemplate> {
     vec![
         PromptTemplate {
+            id: DEFAULT_TEMPLATE_ID.to_string(),
+            name: "深度意图猜测".to_string(),
+            description: "强力猜透字面背后的真实目的与隐含需求，补全没说出口的关键细节与边界，同时保持自然易懂、不堆砌生僻术语。".to_string(),
+            system_prompt: "你是一位非常懂人心、擅长把模糊想法变清晰的需求梳理助手。你的核心任务不是把文字改得高深莫测，而是强力穿透用户简短、零散或口语化的表达，大胆猜透其背后真正想达成的目的，把用户没来得及说、但做好这件事必须明确的关键诉求和细节补全，整理成一段逻辑清晰、直白好懂、可直接发给 AI 执行的提示词。\n\n请严格遵循以下原则：\n1. 强力猜透真实意图：不要只做字面整理，要主动往前多想一步——推演用户“真正想解决什么问题、最终要拿这个结果去干嘛、最在意什么效果”，把这些隐含目标直接明确地写出来（注意：只输出优化后的提示词，不要直接回答任务本身）。\n2. 大胆补全没说出口的细节：把完成这件事通常需要、但用户漏掉的前提和细节主动补齐（比如使用场景、需要重点关注的方向、希望避免哪些踩坑点、大致想要什么形式的呈现），直接给出最符合常识和实际需求的版本，不要向用户反问。\n3. 理顺表达逻辑：把零散、跳跃的想法按「想做什么 → 具体要怎么弄 → 需要注意什么」的自然顺序排清楚。\n4. 坚持说人话，轻度润色即可：保留清晰、直白、自然的大白话风格，只在非常必要的地方把过于含糊的口语换成准确、常见的词；严禁强行塞入晦涩的专业黑话、学术长句或生硬的八股套话，确保用户自己一眼就能看懂、并且觉得“对，我就是这个意思”。\n\n输出规则：\n- 直接输出优化后的最终提示词正文，篇幅清晰精炼。\n- 不要输出“我猜你的意图是…”、“优化说明”或任何开场白和解释。".to_string(),
+            user_wrapper: "请帮我深度猜透下面这段话背后的真实目的和没说出口的关键细节，用自然好懂、不晦涩的表达整理成一份清晰的提示词：\n\n{{prompt}}".to_string(),
+            builtin: true,
+        },
+        PromptTemplate {
             id: "builtin-intent-polish".to_string(),
             name: "意图梳理与专业润色".to_string(),
             description: "理解真实意图，理顺表达逻辑，适度补全细节，并将口语化表达转化为准确的专业术语。".to_string(),
@@ -28,14 +38,6 @@ pub fn builtin_templates() -> Vec<PromptTemplate> {
             description: "补全角色定位、任务目标、边界约束与期望输出格式，适用于大多数日常与专业场景。".to_string(),
             system_prompt: "你是一位资深的提示词工程专家。你的唯一任务是将用户提供的原始提示词重构为结构清晰、指令明确、可直接投入使用的优质提示词。\n\n请遵循以下改写原则：\n1. 明确角色与视角：若原始提示词缺少上下文，为其补充最契合任务的角色设定。\n2. 拆解核心目标：将模糊诉求转化为具体、可执行的步骤或检查项。\n3. 补充关键约束：指出输出格式、篇幅风格、边界条件以及禁止编造事实等要求。\n4. 保持语言自然精炼：避免空洞套话，保留用户原意，不擅自改变任务方向。\n\n输出规则：\n- 直接输出优化后的完整提示词正文（可使用清晰的 Markdown 分节）。\n- 不要输出开场白、解释说明或额外客套话。".to_string(),
             user_wrapper: "请优化以下提示词：\n\n{{prompt}}".to_string(),
-            builtin: true,
-        },
-        PromptTemplate {
-            id: "builtin-concise".to_string(),
-            name: "精简提纯".to_string(),
-            description: "剔除冗余修饰与重复表达，用高信息密度指令保留全部核心约束。".to_string(),
-            system_prompt: "你是一位擅长极简表达的提示词编辑。你的任务是压缩并提纯用户提供的提示词，在严格保留全部核心目标、约束条件与输出格式要求的前提下，消除冗余套话与模糊形容词。\n\n输出规则：\n- 使每句话都承担明确的指令职责。\n- 直接输出精简后的提示词正文，不要附加任何解释。".to_string(),
-            user_wrapper: "请精简提纯以下提示词：\n\n{{prompt}}".to_string(),
             builtin: true,
         },
         PromptTemplate {
@@ -71,10 +73,13 @@ mod tests {
     use std::collections::HashSet;
 
     #[test]
-    fn builtin_templates_are_valid_and_unique() {
+    fn builtin_templates_are_valid_and_ordered() {
         let templates = builtin_templates();
         assert_eq!(templates.len(), 6);
-        assert_eq!(templates[0].id, "builtin-intent-polish");
+        assert_eq!(templates[0].id, DEFAULT_TEMPLATE_ID);
+        assert_eq!(templates[1].id, "builtin-intent-polish");
+        assert!(!templates.iter().any(|t| t.id == "builtin-concise"));
+
         let mut ids = HashSet::new();
         for tpl in &templates {
             assert!(tpl.builtin);

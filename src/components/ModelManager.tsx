@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchRemoteModelList, testModelConnection } from '../api/tauri';
 import { PROVIDER_PRESETS, type ProviderPreset } from '../data/providerPresets';
 import type { ApiProtocol, ModelConfig, TestConnectionResult } from '../types';
@@ -28,6 +28,10 @@ function createEmptyModel(preset?: ProviderPreset): ModelConfig {
   };
 }
 
+function formatExtraJson(obj: Record<string, unknown> | null | undefined): string {
+  return obj ? JSON.stringify(obj, null, 2) : '';
+}
+
 export function ModelManager({
   models,
   defaultModelId,
@@ -38,9 +42,16 @@ export function ModelManager({
   const [draft, setDraft] = useState<ModelConfig | null>(() =>
     models.length === 0 ? createEmptyModel(PROVIDER_PRESETS[1]) : null,
   );
-  const [extraJsonText, setExtraJsonText] = useState('');
+  const [extraJsonText, setExtraJsonText] = useState(() =>
+    formatExtraJson(models[0]?.extraParams),
+  );
   const [showKey, setShowKey] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const confirmTimerRef = useRef<number | null>(null);
+  const [pendingSwitch, setPendingSwitch] = useState<{ label: string; run: () => void } | null>(
+    null,
+  );
 
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<TestConnectionResult | null>(null);
@@ -49,25 +60,69 @@ export function ModelManager({
   const [remoteModels, setRemoteModels] = useState<string[]>([]);
   const [modelFilter, setModelFilter] = useState('');
 
+  useEffect(() => {
+    return () => {
+      if (confirmTimerRef.current !== null) {
+        window.clearTimeout(confirmTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearDeleteConfirm = () => {
+    setConfirmDeleteId(null);
+    if (confirmTimerRef.current !== null) {
+      window.clearTimeout(confirmTimerRef.current);
+      confirmTimerRef.current = null;
+    }
+  };
+
   const activeModel = draft || models.find((m) => m.id === selectedId) || models[0] || null;
+  const savedModel = activeModel ? models.find((m) => m.id === activeModel.id) || null : null;
+  const isNewUnsaved = activeModel !== null && savedModel === null;
+  const isExtraDirty = savedModel
+    ? extraJsonText.trim() !== formatExtraJson(savedModel.extraParams).trim()
+    : extraJsonText.trim() !== '';
+  const isDirty =
+    isNewUnsaved ||
+    (draft !== null &&
+      savedModel !== null &&
+      JSON.stringify(draft) !== JSON.stringify(savedModel)) ||
+    isExtraDirty;
+
+  const runWithDirtyGuard = (label: string, action: () => void) => {
+    if (isDirty) {
+      setPendingSwitch({ label, run: action });
+      return;
+    }
+    action();
+  };
 
   const startEditing = (model: ModelConfig) => {
-    setSelectedId(model.id);
-    setDraft({ ...model });
-    setExtraJsonText(model.extraParams ? JSON.stringify(model.extraParams, null, 2) : '');
-    setTestResult(null);
-    setRemoteModels([]);
-    setModelFilter('');
+    if (activeModel?.id === model.id) return;
+    runWithDirtyGuard(`切换到「${model.name}」`, () => {
+      clearDeleteConfirm();
+      setPendingSwitch(null);
+      setSelectedId(model.id);
+      setDraft({ ...model });
+      setExtraJsonText(formatExtraJson(model.extraParams));
+      setTestResult(null);
+      setRemoteModels([]);
+      setModelFilter('');
+    });
   };
 
   const startFromPreset = (preset: ProviderPreset) => {
-    const fresh = createEmptyModel(preset);
-    setSelectedId(fresh.id);
-    setDraft(fresh);
-    setExtraJsonText('');
-    setTestResult(null);
-    setRemoteModels([]);
-    setModelFilter('');
+    runWithDirtyGuard('新建模型', () => {
+      clearDeleteConfirm();
+      setPendingSwitch(null);
+      const fresh = createEmptyModel(preset);
+      setSelectedId(fresh.id);
+      setDraft(fresh);
+      setExtraJsonText('');
+      setTestResult(null);
+      setRemoteModels([]);
+      setModelFilter('');
+    });
   };
 
   const buildValidatedDraft = (): ModelConfig | null => {
@@ -120,17 +175,36 @@ export function ModelManager({
       : [...models, validated];
     const nextDefault = defaultModelId || validated.id;
     await onSaveModels(nextModels, nextDefault);
+    clearDeleteConfirm();
+    setPendingSwitch(null);
     setSelectedId(validated.id);
     setDraft(null);
+    setExtraJsonText(formatExtraJson(validated.extraParams));
     onNotify('模型配置已保存');
+  };
+
+  const handleDeleteClick = (id: string) => {
+    if (confirmDeleteId !== id) {
+      clearDeleteConfirm();
+      setConfirmDeleteId(id);
+      confirmTimerRef.current = window.setTimeout(() => {
+        setConfirmDeleteId(null);
+        confirmTimerRef.current = null;
+      }, 3000);
+      return;
+    }
+    clearDeleteConfirm();
+    void handleDelete(id);
   };
 
   const handleDelete = async (id: string) => {
     const nextModels = models.filter((m) => m.id !== id);
     const nextDefault = defaultModelId === id ? nextModels[0]?.id || null : defaultModelId;
     await onSaveModels(nextModels, nextDefault);
+    setPendingSwitch(null);
     setDraft(null);
     setSelectedId(nextModels[0]?.id || '');
+    setExtraJsonText(formatExtraJson(nextModels[0]?.extraParams));
     onNotify('模型已删除');
   };
 
@@ -287,15 +361,47 @@ export function ModelManager({
                 {models.some((m) => m.id === activeModel.id) && (
                   <button
                     type="button"
-                    onClick={() => void handleDelete(activeModel.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-rose-500/25 bg-rose-500/10 px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-500/15 dark:text-rose-400"
+                    onClick={() => handleDeleteClick(activeModel.id)}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                      confirmDeleteId === activeModel.id
+                        ? 'border-rose-600 bg-rose-600 text-white hover:bg-rose-700'
+                        : 'border-rose-500/25 bg-rose-500/10 text-rose-600 hover:bg-rose-500/15 dark:text-rose-400'
+                    }`}
                   >
                     <TrashIcon className="h-3 w-3" />
-                    删除
+                    {confirmDeleteId === activeModel.id ? '确认删除?' : '删除'}
                   </button>
                 )}
               </div>
             </div>
+
+            {pendingSwitch && (
+              <div className="flex items-center justify-between gap-2 border-b border-amber-500/25 bg-amber-500/12 px-3.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-200">
+                <span className="truncate">
+                  当前模型有未保存修改，确定放弃并{pendingSwitch.label}？
+                </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPendingSwitch(null)}
+                    className="rounded-md px-2 py-0.5 text-[10.5px] font-medium hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
+                  >
+                    继续编辑
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const run = pendingSwitch.run;
+                      setPendingSwitch(null);
+                      run();
+                    }}
+                    className="rounded-md bg-amber-600 px-2 py-0.5 text-[10.5px] font-medium text-white hover:bg-amber-700"
+                  >
+                    放弃修改
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
               {/* Quick Presets */}

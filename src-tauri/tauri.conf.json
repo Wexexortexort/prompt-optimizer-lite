@@ -20,6 +20,7 @@
         "minHeight": 340,
         "center": true,
         "resizable": true,
+        "visible": false,
         "decorations": false,
         "transparent": true,
         "shadow": true,

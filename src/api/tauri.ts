@@ -21,11 +21,20 @@ const BROWSER_HISTORY_KEY = 'prompt-optimizer-lite:browser-preview-history';
 
 const FALLBACK_BUILTIN_TEMPLATES: PromptTemplate[] = [
   {
+    id: 'builtin-deep-intent',
+    name: '深度意图猜测',
+    description: '强力猜透字面背后的真实目的与隐含需求，补全没说出口的关键细节与边界，同时保持自然易懂、不堆砌生僻术语。',
+    systemPrompt:
+      '你是一位非常懂人心、擅长把模糊想法变清晰的需求梳理助手。强力穿透用户简短、零散或口语化的表达，大胆猜透真实目的并补全隐含细节，用自然好懂的表达整理成清晰提示词。',
+    userWrapper: '请帮我深度猜透下面这段话背后的真实目的和没说出口的关键细节，用自然好懂、不晦涩的表达整理成一份清晰的提示词：\n\n{{prompt}}',
+    builtin: true,
+  },
+  {
     id: 'builtin-intent-polish',
     name: '意图梳理与专业润色',
     description: '理解真实意图，理顺表达逻辑，适度补全细节，并将口语化表达转化为准确的专业术语。',
     systemPrompt:
-      '你是一位擅长语义提炼与逻辑重构的提示词编辑。你的任务是根据用户提供的口语化或零散表达，推演其真实意图，并将其改写为逻辑清晰、细节完整、措辞专业的高质量提示词。直接输出改写后的最终提示词正文。',
+      '你是一位擅长语义提炼与逻辑重构的提示词编辑。推演真实意图，并将其改写为逻辑清晰、细节完整、措辞专业的高质量提示词。',
     userWrapper: '请理解意图并按逻辑梳理、润色以下提示词：\n\n{{prompt}}',
     builtin: true,
   },
@@ -34,20 +43,41 @@ const FALLBACK_BUILTIN_TEMPLATES: PromptTemplate[] = [
     name: '通用结构化优化',
     description: '补全角色定位、任务目标、边界约束与期望输出格式，适用于大多数日常与专业场景。',
     systemPrompt:
-      '你是一位资深的提示词工程专家。你的唯一任务是将用户提供的原始提示词重构为结构清晰、指令明确、可直接投入使用的优质提示词。直接输出优化后的完整提示词正文，不要输出开场白或解释。',
+      '你是一位资深的提示词工程专家。将用户提供的原始提示词重构为结构清晰、指令明确的优质提示词。',
     userWrapper: '请优化以下提示词：\n\n{{prompt}}',
     builtin: true,
   },
   {
-    id: 'builtin-concise',
-    name: '精简提纯',
-    description: '剔除冗余修饰与重复表达，用高信息密度指令保留全部核心约束。',
+    id: 'builtin-coding',
+    name: '编程与工程任务',
+    description: '针对代码开发、排查与架构设计，强化输入输出契约、边界条件、错误处理与验证标准。',
     systemPrompt:
-      '你是一位擅长极简表达的提示词编辑。请压缩并提纯用户提供的提示词，保留全部核心约束，直接输出精简后的正文。',
-    userWrapper: '请精简提纯以下提示词：\n\n{{prompt}}',
+      '你是一位资深软件架构师兼提示词工程师。把用户的开发需求改写为严谨的工程级提示词。',
+    userWrapper: '请将以下开发需求优化为工程级提示词：\n\n{{prompt}}',
+    builtin: true,
+  },
+  {
+    id: 'builtin-writing',
+    name: '写作与深度分析',
+    description: '针对文章撰写、汇报总结与调研分析，明确目标读者、文章结构、语气尺度与论据标准。',
+    systemPrompt:
+      '你是一位兼具内容编辑与逻辑分析背景的提示词专家。请优化用户的内容创作或分析类提示词。',
+    userWrapper: '请优化以下写作/分析提示词：\n\n{{prompt}}',
+    builtin: true,
+  },
+  {
+    id: 'builtin-system-prompt',
+    name: 'System Prompt 规范化',
+    description: '将零散规则整理为规范的 System Prompt，适合配置 Agent、客服机器人或长期工作流助手。',
+    systemPrompt:
+      '你是一位 AI Agent 系统指令设计师。请将用户的原始想法改写为高稳定性的 System Prompt。',
+    userWrapper: '请将以下需求规范化为 System Prompt：\n\n{{prompt}}',
     builtin: true,
   },
 ];
+
+export const DEFAULT_BROWSER_TEMPLATE_ID = 'builtin-deep-intent';
+export const DEFAULT_GLOBAL_SHORTCUT = 'Ctrl+Alt+P';
 
 export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -55,7 +85,7 @@ export function isTauriRuntime(): boolean {
 
 function defaultBrowserConfig(): AppConfig {
   return {
-    version: 1,
+    version: 2,
     theme: 'system',
     fontSize: 'md',
     glassStyle: 'standard',
@@ -65,10 +95,14 @@ function defaultBrowserConfig(): AppConfig {
     defaultRenderMode: 'markdown',
     recordHistory: true,
     autoStart: false,
+    autoStartMinimized: true,
     closeBehavior: 'exit',
+    globalShortcut: DEFAULT_GLOBAL_SHORTCUT,
+    windowWidth: null,
+    windowHeight: null,
     onboardingCompleted: false,
     defaultModelId: null,
-    defaultTemplateId: 'builtin-intent-polish',
+    defaultTemplateId: DEFAULT_BROWSER_TEMPLATE_ID,
     models: [],
     customTemplates: [],
   };
@@ -98,6 +132,7 @@ function readBrowserPayload(): AppStatePayload {
   return {
     config,
     templates,
+    defaultBuiltinTemplateId: DEFAULT_BROWSER_TEMPLATE_ID,
     configPath: 'browser-preview://localStorage',
   };
 }
@@ -143,11 +178,21 @@ export async function syncWindowAlwaysOnTop(alwaysOnTop: boolean): Promise<void>
   }
 }
 
-export async function setAutoStartEnabled(enabled: boolean): Promise<boolean> {
+export async function setAutoStartEnabled(
+  enabled: boolean,
+  minimized: boolean,
+): Promise<boolean> {
   if (!isTauriRuntime()) {
     return enabled;
   }
-  return invoke<boolean>('set_auto_start', { enabled });
+  return invoke<boolean>('set_auto_start', { enabled, minimized });
+}
+
+export async function setGlobalShortcut(shortcut: string | null): Promise<string | null> {
+  if (!isTauriRuntime()) {
+    return shortcut;
+  }
+  return invoke<string | null>('set_global_shortcut', { shortcut });
 }
 
 export async function setCloseBehaviorMode(behavior: CloseBehavior): Promise<void> {

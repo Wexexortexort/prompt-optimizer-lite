@@ -56,6 +56,8 @@ export function OptimizeWorkspace({
 
   const activeRequestIdRef = useRef<string | null>(null);
   const streamAccRef = useRef('');
+  const pendingReplaceRef = useRef(false);
+  const lastLoadedNonceRef = useRef<number | null>(null);
   const autoCopyRef = useRef(autoCopy);
   autoCopyRef.current = autoCopy;
   const recordHistoryRef = useRef(recordHistory);
@@ -77,6 +79,8 @@ export function OptimizeWorkspace({
 
   useEffect(() => {
     if (!loadHistoryRequest) return;
+    if (loadHistoryRequest.nonce === lastLoadedNonceRef.current) return;
+    lastLoadedNonceRef.current = loadHistoryRequest.nonce;
     const { entry } = loadHistoryRequest;
     setRawPrompt(entry.rawPrompt);
     setVersions([entry.optimizedPrompt]);
@@ -105,7 +109,11 @@ export function OptimizeWorkspace({
       } else if (ev.kind === 'done') {
         const finalText = streamAccRef.current.trim();
         if (finalText) {
-          setVersions((prev) => [...prev, finalText]);
+          if (pendingReplaceRef.current) {
+            setVersions([finalText]);
+          } else {
+            setVersions((prev) => [...prev, finalText]);
+          }
           const meta = activeMetaRef.current;
           if (!ev.cancelled && recordHistoryRef.current && meta) {
             onRecordHistoryRef.current({
@@ -133,6 +141,7 @@ export function OptimizeWorkspace({
         }
         setStreamingText('');
         setIsStreaming(false);
+        pendingReplaceRef.current = false;
         activeRequestIdRef.current = null;
         activeMetaRef.current = null;
         if (typeof ev.elapsedMs === 'number') {
@@ -144,7 +153,9 @@ export function OptimizeWorkspace({
       } else if (ev.kind === 'error') {
         setIsStreaming(false);
         setStreamingText('');
+        pendingReplaceRef.current = false;
         activeRequestIdRef.current = null;
+        activeMetaRef.current = null;
         onNotify(ev.error || '优化请求失败', true);
       }
     }).then((fn) => {
@@ -182,14 +193,11 @@ export function OptimizeWorkspace({
       iterationInstruction: iterationInstruction?.trim() || undefined,
     };
     streamAccRef.current = '';
+    pendingReplaceRef.current = !iterationInstruction;
     setStreamingText('');
     setReasoning('');
     setElapsedMs(null);
     setIsStreaming(true);
-
-    if (!iterationInstruction) {
-      setVersions([]);
-    }
 
     try {
       await startOptimizeStream({
@@ -206,7 +214,9 @@ export function OptimizeWorkspace({
       }
     } catch (err) {
       setIsStreaming(false);
+      pendingReplaceRef.current = false;
       activeRequestIdRef.current = null;
+      activeMetaRef.current = null;
       const message = err instanceof Error ? err.message : String(err);
       onNotify(message, true);
     }
@@ -238,7 +248,14 @@ export function OptimizeWorkspace({
     <div className="flex h-full min-h-0 flex-col gap-2.5 p-2.5 pt-2">
       {/* RewriteBar-style Quick Template Chip Bar */}
       <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
+        <div
+          onWheel={(e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              e.currentTarget.scrollLeft += e.deltaY;
+            }
+          }}
+          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5"
+        >
           {templates.map((tpl) => {
             const active = activeTemplate?.id === tpl.id;
             return (
