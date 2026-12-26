@@ -1,8 +1,36 @@
+<div align="center">
+
 # PromptOptimizerLite
 
 **简体中文** | [English](README.en.md)
 
-一个从零构建的轻量级 Windows 桌面提示词优化伴侣，基于 **Tauri v2 (Rust + WebView2)** + **React 19 + TypeScript + Tailwind CSS v4**。
+一个从零构建的轻量级 Windows 桌面提示词优化伴侣<br/>
+基于 **Tauri v2 (Rust + WebView2)** + **React 19 + TypeScript + Tailwind CSS v4**
+
+[![Release](https://img.shields.io/github/v/release/Wexexortexort/prompt-optimizer-lite?style=flat-square&color=0071E3)](https://github.com/Wexexortexort/prompt-optimizer-lite/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#下载安装)
+[![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8D8?style=flat-square)](https://v2.tauri.app/)
+[![License](https://img.shields.io/github/license/Wexexortexort/prompt-optimizer-lite?style=flat-square)](LICENSE)
+
+<br/>
+
+<img src="docs/screenshots/workspace-light.png" alt="PromptOptimizerLite 浅色毛玻璃工作台" width="820" />
+
+</div>
+
+## 实战示例：用它来优化开发它自己的提示词
+
+在开发 PromptOptimizerLite 期间，用默认模板 **「深度意图猜测」** 将一句随手打出的口语需求，整理成边界清晰、可直接交给 AI 编码助手执行的提示词：
+
+> **原始输入（口语需求）**  
+> 帮我做个 Windows 桌面端提示词优化工具，别用 Electron 太重了，窗口小一点有毛玻璃质感，能随时按快捷键呼出，但别用 Alt+Space 太容易冲突，开机自启最好静默缩到托盘里
+
+> **优化结果（深度意图猜测）**
+> - **核心目标**：构建超轻量级 Windows 桌面提示词优化浮窗，随呼随用、低资源常驻。
+> - **轻量技术栈**：避免 Electron，改用 Tauri + 系统 WebView2 控制体积与内存。
+> - **紧凑毛玻璃**：无边框小窗搭配通透质感，贴边常驻不挡视线。
+> - **防冲突热键**：支持自定义全局呼出，禁用 `Alt+Space`，可随时关闭。
+> - **静默自启**：开机默认 `--minimized` 缩入托盘，不弹主窗。
 
 ## 下载安装
 
@@ -12,9 +40,28 @@
 - **`PromptOptimizerLite_<version>_x64-portable.exe`**：单文件免安装便携版，双击即用（需系统自带 WebView2 Runtime，Windows 10/11 通常已内置）。
 - **`SHA256SUMS.txt`**：安装包与便携版文件的 SHA-256 校验值。
 
+## 更多界面预览
+
+<p align="center">
+  <img src="docs/screenshots/workspace-dark.png" alt="PromptOptimizerLite 深色模式" width="820" /><br/>
+  <sub>深色毛玻璃模式（示例：用「意图梳理与专业润色」重构本应用顶部导航与胶囊栏）</sub>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/history-light.png" alt="优化历史面板" /><br/>
+      <sub><b>优化历史</b>：记录开发期间的多条优化过程，支持一键载入与同步开关</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/settings-general.png" alt="通用设置面板" /><br/>
+      <sub><b>通用设置</b>：自定义全局快捷键（默认 <code>Ctrl+Alt+P</code>）、静默自启与托盘驻留</sub>
+    </td>
+  </tr>
+</table>
+
 ## 核心特性
 
-- **极简浮岛毛玻璃界面**：参考桌面效率工具设计，无冗余边框与嵌套标签栏；支持 Windows 11 原生 Acrylic 材质、`通透 / 标准 / 柔和` 三档质感、浅色/深色/跟随系统主题以及窗口置顶。
 - **高效提示词优化工作台**：顶部模板胶囊一键切换风格（支持鼠标滚轮横向滚动）、流式输出与实时中断、失败时保留上一版结果、Markdown/原文视图切换、一键复制与底部轻量连续微调（支持版本回退）。
 - **多协议模型管理（无重型 SDK）**：Rust 原生 `reqwest` + SSE 流式客户端，自动继承 Windows 系统代理、无浏览器 CORS 限制，支持 OpenAI 兼容、Anthropic Claude、Google Gemini 三大协议，支持一键测试连接、拉取远端 `/models` 列表与高级推理参数配置。
 - **内置 + 自定义模板**：内置 6 套原创优化模板（默认「深度意图猜测」，其次「意图梳理与专业润色」，另含通用结构化优化、编程与工程任务、写作与深度分析、System Prompt 规范化），支持复制微调、自定义增删改与默认模板设定；未保存切换与删除操作均提供内联确认防误触。

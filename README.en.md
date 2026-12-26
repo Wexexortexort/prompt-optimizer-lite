@@ -1,8 +1,37 @@
+<div align="center">
+
 # PromptOptimizerLite
 
 [简体中文](README.md) | **English**
 
-An ultra-lightweight Windows desktop prompt-optimization companion built from scratch with **Tauri v2 (Rust + WebView2)**, **React 19**, **TypeScript**, and **Tailwind CSS v4**.
+An ultra-lightweight Windows desktop prompt-optimization companion<br/>
+Built from scratch with **Tauri v2 (Rust + WebView2)**, **React 19**, **TypeScript**, and **Tailwind CSS v4**
+
+[![Release](https://img.shields.io/github/v/release/Wexexortexort/prompt-optimizer-lite?style=flat-square&color=0071E3)](https://github.com/Wexexortexort/prompt-optimizer-lite/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#download)
+[![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8D8?style=flat-square)](https://v2.tauri.app/)
+[![License](https://img.shields.io/github/license/Wexexortexort/prompt-optimizer-lite?style=flat-square)](LICENSE)
+
+<br/>
+
+<img src="docs/screenshots/workspace-light.png" alt="PromptOptimizerLite light frosted-glass workspace" width="820" />
+
+</div>
+
+## Dogfooding Example: Optimizing Prompts Used to Build This App
+
+While developing PromptOptimizerLite, the default **Deep Intent Inference (`深度意图猜测`)** template turned a casual spoken requirement into a crisp, well-bounded spec ready for an AI coding assistant:
+
+> **Raw Input**  
+> 帮我做个 Windows 桌面端提示词优化工具，别用 Electron 太重了，窗口小一点有毛玻璃质感，能随时按快捷键呼出，但别用 Alt+Space 太容易冲突，开机自启最好静默缩到托盘里  
+> *(Build me a lightweight Windows prompt optimizer—not Electron—compact frosted-glass window, global hotkey but not Alt+Space, and silent auto-start minimized to tray.)*
+
+> **Optimized Output (`深度意图猜测`)**
+> - **Core Goal**: Build an ultra-lightweight Windows desktop prompt-optimization floating companion—always ready with minimal resource usage.
+> - **Lightweight Stack**: Skip Electron; use Tauri + built-in WebView2 to minimize binary size and memory.
+> - **Compact Frosted Glass**: Borderless floating window with translucent material that stays unobtrusive at the edge.
+> - **Conflict-Free Hotkey**: User-configurable global toggle shortcut; block `Alt+Space` and allow disabling anytime.
+> - **Silent Auto-Start**: Launch at login with `--minimized` straight to the system tray without popping up the main window.
 
 ## Download
 
@@ -12,9 +41,28 @@ Get the latest Windows build from [GitHub Releases](https://github.com/Wexexorte
 - **`PromptOptimizerLite_<version>_x64-portable.exe`**: Single-file portable executable (requires WebView2 Runtime, preinstalled on most Windows 10/11 systems).
 - **`SHA256SUMS.txt`**: SHA-256 checksums for both binaries.
 
+## More Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/workspace-dark.png" alt="PromptOptimizerLite dark mode" width="820" /><br/>
+  <sub>Dark frosted-glass mode (example: refining the app's own header and template chip bar with <code>意图梳理与专业润色</code>)</sub>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/history-light.png" alt="Optimization history panel" /><br/>
+      <sub><b>Optimization History</b>: Browse past refinements, reload into workspace, and toggle recording</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/settings-general.png" alt="General settings panel" /><br/>
+      <sub><b>General Settings</b>: Configurable global shortcut (<code>Ctrl+Alt+P</code>), silent auto-start, and tray behavior</sub>
+    </td>
+  </tr>
+</table>
+
 ## Key Features
 
-- **Minimalist Floating Frosted-Glass UI**: Clean borderless companion window (`820 × 400`) with Windows 11 native Acrylic backdrop, selectable glass translucency (`Clear / Standard / Soft`), System/Light/Dark appearance, and Always-on-Top pin toggle.
 - **Streamlined Prompt Workspace**: One-click template pill chips across the top (with mouse-wheel horizontal scroll), real-time SSE streaming with instant cancellation, previous output preserved on failure, Markdown/Raw toggle, one-click copy, and an inline follow-up refinement bar with version rollback.
 - **Native Multi-Protocol Model Client (Zero Heavy SDKs)**: Built directly on Rust `reqwest` + `tokio`, inheriting Windows system proxy settings without browser CORS restrictions. Supports OpenAI-compatible endpoints, Anthropic Claude, and Google Gemini, with connection latency testing, remote `/models` discovery, and inference parameter tuning.
 - **Built-in & Custom Templates**: Includes 6 clean-room built-in prompt optimization templates (`深度意图猜测` as default #1, `意图梳理与专业润色` as #2, plus general structured, coding, writing, and System Prompt normalization), with duplication, editing, default selection, unsaved-change guards, and inline delete confirmation.
